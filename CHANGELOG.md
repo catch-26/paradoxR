@@ -1,3 +1,7 @@
+# v26.11.9 (2026-11-30)
+
+- Bioconductor 3.24: the faster `clusterProfiler::simplify()` and the SQL GO annotation lookup in `clusterProfiler::enrichGO()` now also apply to clusterProfiler 4.22.1 and AnnotationDbi 1.76.1.
+
 # v26.11.8 (2026-11-26)
 
 - Stored results: the storing time is counted as at least 10 ms, so a clock that rounds a fast write down to zero (as on Windows) no longer lets a call pass the `paradoxR.result_cache_min_ratio` check.
