@@ -1,3 +1,7 @@
+# v26.11.10 (2026-11-30)
+
+- Bioconductor 3.24: the faster Cook's distance step in `DESeq2::DESeq()` and the faster `sva::ComBat_seq()` now also apply to DESeq2 1.54.0 and sva 3.59.0.
+
 # v26.11.9 (2026-11-30)
 
 - Bioconductor 3.24: the faster `clusterProfiler::simplify()` and the SQL GO annotation lookup in `clusterProfiler::enrichGO()` now also apply to clusterProfiler 4.22.1 and AnnotationDbi 1.76.1.
