@@ -28,3 +28,21 @@ test_that("the cache directory option expands ~ and ignores invalid values", {
   withr::local_options(paradoxR.cache_dir = c("a", "b"))
   expect_identical(gocache_dir(), default)
 })
+
+test_that("fingerprints ignore the environments of functions inside a body", {
+  make <- function() {
+    local <- function(x) x + 1
+    fun <- function(x) NULL
+    body(fun) <- call("{", call("<-", quote(.local), local), quote(.local(x)))
+    fun
+  }
+  first <- make()
+  second <- make()
+  expect_false(identical(environment(body(first)[[2]][[3]]), environment(body(second)[[2]][[3]])))
+  expect_identical(compat_fingerprint(first), compat_fingerprint(second))
+  changed <- make()
+  body(changed)[[2]][[3]] <- function(x) x + 2
+  expect_false(identical(compat_fingerprint(changed), compat_fingerprint(first)))
+  plain <- function(x, y = 2) x * y
+  expect_identical(compat_fingerprint(plain), rlang::hash(list(formals(plain), body(utils::removeSource(plain)))))
+})

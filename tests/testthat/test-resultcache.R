@@ -279,6 +279,22 @@ test_that("a seed argument set to NULL keys by the incoming random state", {
   expect_identical(runs, 2)
 })
 
+test_that("formulas are keyed by their terms and the values of their variables", {
+  make <- function(offset) {
+    local({
+      shift <- offset
+      ~ group + shift
+    })
+  }
+  first <- make(1)
+  second <- make(1)
+  expect_false(identical(environment(first), environment(second)))
+  expect_identical(rlang::hash(resultcache_stable(first)), rlang::hash(resultcache_stable(second)))
+  expect_false(identical(rlang::hash(resultcache_stable(make(2))), rlang::hash(resultcache_stable(first))))
+  expect_false(identical(rlang::hash(resultcache_stable(~ group)), rlang::hash(resultcache_stable(~ group + batch))))
+  expect_identical(resultcache_stable(list(design = first))$design, resultcache_stable(first))
+})
+
 test_that("package functions as arguments are keyed by code, package and version", {
   stable <- resultcache_stable(list(f = stats::median, g = base::sum))
   expect_identical(stable$f$package, "stats")

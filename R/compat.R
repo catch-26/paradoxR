@@ -29,7 +29,24 @@ compat_discrete_scale <- function(aesthetics, palette, ..., scale_name = "parado
 
 compat_fingerprint <- function(fun) {
   fun <- utils::removeSource(fun)
-  rlang::hash(list(formals(fun), body(fun)))
+  rlang::hash(list(formals(fun), compat_code(body(fun))))
+}
+
+# Function objects inside a body (S4 methods hold their `.local` function
+# that way) are replaced by their code, since a function's environment
+# differs between sessions. Bodies without them come back unchanged.
+compat_code <- function(expr) {
+  if (missing(expr)) {
+    return(quote(expr = ))
+  }
+  if (is.function(expr) && !is.primitive(expr)) {
+    expr <- utils::removeSource(expr)
+    return(call("function", formals(expr), compat_code(body(expr))))
+  }
+  if (is.call(expr)) {
+    return(as.call(lapply(as.list(expr), compat_code)))
+  }
+  expr
 }
 
 compat_ports <- list(

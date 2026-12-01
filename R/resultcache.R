@@ -147,8 +147,21 @@ resultcache_seeded <- function(seed) {
 # handles by their paths and settings, annotation databases by their file
 # content, and parallel back ends by their class (the functions stored give
 # the same result on any back end). Other functions can call code that is not
-# part of the key, so a call with one is not stored.
+# part of the key, so a call with one is not stored. A formula is keyed by its
+# terms and the values its variables have in its environment, the only part
+# of that environment a model frame can read.
 resultcache_stable <- function(x) {
+  if (inherits(x, "formula")) {
+    env <- environment(x)
+    vars <- all.vars(x)
+    values <- if (is.environment(env)) {
+      lapply(stats::setNames(vars, vars), function(var) get0(var, envir = env, inherits = TRUE))
+    } else {
+      list()
+    }
+    attr(x, ".Environment") <- NULL
+    return(list(formula = unclass(x), class = class(x), values = resultcache_stable(values)))
+  }
   if (is.function(x)) {
     if (is.primitive(x)) {
       return(list(primitive = deparse(x)))

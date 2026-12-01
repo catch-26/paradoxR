@@ -1,3 +1,7 @@
+# v26.12.0 (2026-12-01)
+
+- Stored results: `DESeq2::lfcShrink()` results, and `GSVA::gsva()` results on GSVA 3.0, are now reused in a new R session. Before, their stored results were keyed on values that change with every session (the environment of the design formula, the internal function of the GSVA 3.0 method), so a new session stored them again instead of reusing them.
+
 # v26.11.10 (2026-11-30)
 
 - Bioconductor 3.24: the faster Cook's distance step in `DESeq2::DESeq()` and the faster `sva::ComBat_seq()` now also apply to DESeq2 1.54.0 and sva 3.59.0.
