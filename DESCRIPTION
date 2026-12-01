@@ -1,6 +1,6 @@
 Package: paradoxR
 Title: Colour Palettes for 'ggplot2' and Faster 'Bioconductor' Analysis
-Version: 26.12.2
+Version: 26.12.3
 Authors@R: 
     person("catch-26", email = "59668327+catch-26@users.noreply.github.com", role = c("aut", "cre"))
 Description: Provides drop-in replacements for the default colour scales of
@@ -32,6 +32,7 @@ Suggests:
     BiocGenerics,
     BiocParallel,
     ChIPseeker,
+    cli,
     clusterProfiler,
     colorspace,
     csaw,
@@ -39,6 +40,8 @@ Suggests:
     DESeq2,
     DiffBind,
     EnrichedHeatmap,
+    fastmatch,
+    future,
     GenomicAlignments,
     GenomicRanges,
     GO.db,

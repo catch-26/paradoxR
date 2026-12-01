@@ -1,3 +1,7 @@
+# v26.12.3 (2026-12-01)
+
+- Lists cli, fastmatch and future as suggested packages, since stored results read their state when they are installed.
+
 # v26.12.2 (2026-12-01)
 
 - Stored results are used only on package versions where a reused result was checked identical to the original in new R sessions: Bioconductor 3.23 and 3.24, Seurat 6.0.0 and 6.0.1, Signac 1.17.1, R 4.6.2 for `stats::hclust()` and MASS 7.3-66. Other versions run the original function and store nothing.
