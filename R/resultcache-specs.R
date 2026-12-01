@@ -16,6 +16,9 @@
 # * `seed`: the name of the function's own seed argument. When it is set, the
 #   function sets the random number state itself, so the state it was called
 #   with is not part of the key.
+# * `tables`: a function of the argument list returning the vectors that the
+#   function passes to fastmatch::fmatch() as lookup tables, which gain a
+#   hash attribute in place; a hit adds it the same way.
 # * `restore`: a function of the value, the call frame, the caller's call
 #   and the original function that puts back what the function takes from
 #   the caller's own expressions (through substitute() or match.call()),
@@ -118,7 +121,9 @@ resultcache_specs <- function() {
       name = "FeatureMatrix",
       packages = character(),
       options = c("^future\\."),
-      files = resultcache_fragment_files
+      files = resultcache_fragment_files,
+      project = resultcache_fragment_inputs,
+      tables = resultcache_fragment_cells
     ),
     "gsva-gsva" = list(
       pkg = "GSVA",
@@ -217,15 +222,43 @@ resultcache_peak_file <- function(args) {
   if (is.character(args$peak)) args$peak else character()
 }
 
-resultcache_fragment_files <- function(args) {
-  fragments <- args$fragments
-  if (!is.list(fragments)) {
+resultcache_fragment_list <- function(fragments) {
+  if (methods::is(fragments, "Fragment") || !is.list(fragments) || identical(fragments$class, "Fragment")) {
     fragments <- list(fragments)
   }
-  paths <- unlist(lapply(fragments, function(fragment) {
-    if (methods::is(fragment, "Fragment")) methods::slot(fragment, "path") else character()
+  fragments
+}
+
+resultcache_fragment_files <- function(args) {
+  paths <- unlist(lapply(resultcache_fragment_list(args$fragments), function(fragment) {
+    if (methods::is(fragment, "Fragment")) methods::slot(fragment, "path") else if (is.list(fragment)) fragment$path else character()
   }))
   c(paths, paste0(paths, ".tbi"))
+}
+
+# The cell names of each fragment object, which FeatureMatrix() uses as a
+# fastmatch::fmatch() table.
+resultcache_fragment_cells <- function(args) {
+  fragments <- Filter(function(fragment) methods::is(fragment, "Fragment"), resultcache_fragment_list(args$fragments))
+  lapply(fragments, methods::slot, name = "cells")
+}
+
+# Fragment objects by their slots, with the hash attribute that
+# fastmatch::fmatch() leaves on the cell names removed, since it holds an
+# external pointer and does not change any result.
+resultcache_fragment_inputs <- function(args) {
+  strip <- function(fragment) {
+    if (!methods::is(fragment, "Fragment")) {
+      return(fragment)
+    }
+    slots <- methods::slotNames(fragment)
+    values <- lapply(stats::setNames(slots, slots), methods::slot, object = fragment)
+    attr(values$cells, ".match.hash") <- NULL
+    c(list(class = "Fragment"), values)
+  }
+  fragments <- args$fragments
+  args$fragments <- if (methods::is(fragments, "Fragment")) strip(fragments) else if (is.list(fragments)) lapply(fragments, strip) else fragments
+  args
 }
 
 # The parts of a Seurat object that FindAllMarkers() and FindMarkers() read:

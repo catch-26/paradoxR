@@ -395,6 +395,28 @@ test_that("printed output and conditions are replayed in their original order", 
   expect_identical(first$out, c("first line", "[1] 1 2 3", "no newline[1] 1 2 3"))
 })
 
+test_that("a message is printed once on a hit when output comes between its signal and its text", {
+  local_result_cache()
+  toy <- local_cached_function(function(x) {
+    message("note")
+    x
+  })
+  run <- function() {
+    utils::capture.output(
+      invisible(utils::capture.output(
+        withCallingHandlers(toy(1), message = function(m) cat("progress\n")),
+        type = "output"
+      )),
+      type = "message"
+    )
+  }
+  first <- run()
+  second <- run()
+  expect_length(stored_results(), 1L)
+  expect_identical(first, "note")
+  expect_identical(second, first)
+})
+
 test_that("an invisible result stays invisible on a hit", {
   local_result_cache()
   toy <- local_cached_function(function(x) invisible(x * 2))
@@ -486,4 +508,82 @@ test_that("a hit leaves package state alone that the stock call did not create",
   toy(1)
   toy(1)
   expect_false(made)
+})
+
+test_that("package counters a stock call advances advance the same on a hit", {
+  local_result_cache()
+  count <- 5L
+  local_mocked_bindings(resultcache_counters = function() list(toy = list(
+    read = function() count,
+    add = function(n) count <<- count + n
+  )))
+  toy <- local_cached_function(function(x) {
+    count <<- count + 3L
+    x
+  })
+  toy(1)
+  expect_identical(count, 8L)
+  toy(1)
+  expect_identical(count, 11L)
+  expect_length(stored_results(), 1L)
+})
+
+test_that("the future counter is read and advanced", {
+  skip_if_not_installed("future")
+  loadNamespace("future")
+  counter <- resultcache_counters()[["future-counter"]]
+  before <- counter$read()
+  expect_type(before, "integer")
+  counter$add(2L)
+  expect_identical(counter$read(), before + 2L)
+  assign("futureCounter", before, envir = get(".package", envir = asNamespace("future")))
+})
+
+test_that("entries a stock call adds to a package registry are added again on a hit", {
+  local_result_cache()
+  registry <- new.env()
+  local_mocked_bindings(resultcache_registries = function() list(toy = function() registry))
+  toy <- local_cached_function(function(x) {
+    assign("shown", NULL, envir = registry)
+    assign("note", "once", envir = registry)
+    x
+  })
+  toy(1)
+  rm(list = ls(registry), envir = registry)
+  assign("note", "kept", envir = registry)
+  toy(1)
+  expect_length(stored_results(), 1L)
+  expect_true(exists("shown", envir = registry, inherits = FALSE))
+  expect_null(get("shown", envir = registry))
+  expect_identical(get("note", envir = registry), "kept")
+})
+
+test_that("a message shown once per session is recorded on a hit", {
+  local_result_cache()
+  id <- paste0("paradoxR-test-", rlang::hash(Sys.time()))
+  toy <- local_cached_function(function(x) {
+    rlang::inform("only once", .frequency = "once", .frequency_id = id)
+    x
+  })
+  expect_message(toy(1), "only once")
+  env <- get("message_freq_env", envir = asNamespace("rlang"))
+  rm(list = id, envir = env)
+  expect_message(toy(1), "only once")
+  expect_true(exists(id, envir = env, inherits = FALSE))
+  expect_length(stored_results(), 1L)
+})
+
+test_that("a fastmatch hash a stock call adds to a lookup table is added on a hit", {
+  skip_if_not_installed("fastmatch")
+  local_result_cache()
+  toy <- local_cached_function(function(x) {
+    fastmatch::fmatch("b", x)
+  }, spec = list(tables = function(args) list(args$x)))
+  first <- c("a", "b", "c")
+  expect_identical(toy(first), 2L)
+  expect_false(is.null(attr(first, ".match.hash")))
+  second <- c("a", "b", "c")
+  expect_identical(toy(second), 2L)
+  expect_length(stored_results(), 1L)
+  expect_false(is.null(attr(second, ".match.hash")))
 })

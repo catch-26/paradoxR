@@ -1,3 +1,7 @@
+# v26.12.1 (2026-12-01)
+
+- Stored results: a reused result now leaves the session as the original call does in more cases: `Seurat::SCTransform()` and `IntegrateLayers(method = HarmonyIntegration)` print each message once (some were printed twice), messages shown once per session are not shown again later, `Signac::FeatureMatrix()` gives the fragment object's cell names the same lookup index, and internal counters and settings of future, cli and GSVA match. Reading package versions no longer leaves files in the session's temporary folder.
+
 # v26.12.0 (2026-12-01)
 
 - Stored results: `DESeq2::lfcShrink()` results, and `GSVA::gsva()` results on GSVA 3.0, are now reused in a new R session. Before, their stored results were keyed on values that change with every session (the environment of the design formula, the internal function of the GSVA 3.0 method), so a new session stored them again instead of reusing them.

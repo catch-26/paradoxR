@@ -95,7 +95,7 @@ resultcache_call <- function(id, frame) {
   plan$hash_seconds <- proc.time()[["elapsed"]] - planned
   entry <- tryCatch(resultcache_lookup(plan), error = function(e) NULL)
   if (!is.null(entry)) {
-    return(finish(withVisible(resultcache_replay(entry))))
+    return(finish(withVisible(resultcache_replay(entry, plan$tables))))
   }
   gocache$resultcache_running <- TRUE
   on.exit(gocache$resultcache_running <- FALSE, add = TRUE)
@@ -116,6 +116,7 @@ resultcache_plan <- function(id, spec, original, frame, supplied, has_dots) {
   if (!is.null(spec$bypass) && isTRUE(spec$bypass(args))) {
     return(NULL)
   }
+  tables <- if (is.null(spec$tables)) list() else spec$tables(args)
   cache_maybe_sweep()
   if (!is.null(spec$project)) {
     args <- spec$project(args)
@@ -133,7 +134,7 @@ resultcache_plan <- function(id, spec, original, frame, supplied, has_dots) {
     missing = setdiff(setdiff(names(formals(original)), "..."), supplied),
     files = resultcache_file_ids(files)
   ))
-  list(id = id, key = paste0(gsub("[^a-z0-9]", "", tolower(id)), "-", key), seeded = seeded)
+  list(id = id, key = paste0(gsub("[^a-z0-9]", "", tolower(id)), "-", key), seeded = seeded, tables = tables)
 }
 
 # A function with its own seed argument sets the random number state itself,
@@ -221,6 +222,14 @@ resultcache_options <- function(patterns) {
 # Imports, LinkingTo), read from the installed DESCRIPTION files once per
 # session. Packages that are not installed count as NA, so installing one
 # (for example presto for Seurat) changes the key.
+# R's base packages, which come with R and share its version. A fixed list,
+# since installed.packages() leaves cache files in the session's temporary
+# directory, which the original call would not.
+resultcache_base_packages <- c(
+  "base", "compiler", "datasets", "graphics", "grDevices", "grid", "methods",
+  "parallel", "splines", "stats", "stats4", "tcltk", "tools", "utils"
+)
+
 resultcache_versions <- function(packages) {
   id <- paste(sort(unique(packages)), collapse = ",")
   if (is.null(gocache$versions)) {
@@ -231,7 +240,7 @@ resultcache_versions <- function(packages) {
   }
   seen <- character()
   queue <- unique(packages)
-  base <- c("R", rownames(utils::installed.packages(priority = "base", noCache = FALSE)))
+  base <- c("R", resultcache_base_packages)
   while (length(queue) > 0L) {
     pkg <- queue[[1L]]
     queue <- queue[-1L]
@@ -349,7 +358,7 @@ resultcache_condition <- function(condition, type) {
 # option changes, the packages the call loaded or attached, and the random
 # number state.
 resultcache_record <- function(plan, run) {
-  recorded <- resultcache_run_recorded(run)
+  recorded <- resultcache_run_recorded(run, plan$tables)
   result <- recorded$result
   value <- result$value
   if (recorded$seconds < resultcache_min_seconds()) {
@@ -386,6 +395,12 @@ resultcache_states <- function() {
       },
       create = function() invisible(BiocParallel::registered())
     ),
+    "cli-default-app" = list(
+      exists = function() {
+        isNamespaceLoaded("cli") && length(get("cliappenv", envir = asNamespace("cli"))$stack) > 0L
+      },
+      create = function() invisible(cli::start_app(.auto_close = FALSE))
+    ),
     "tidyselect-vars" = list(
       exists = function() {
         isNamespaceLoaded("tidyselect") &&
@@ -396,12 +411,104 @@ resultcache_states <- function() {
   )
 }
 
+# Package counters a stock call advances, such as the number of futures
+# created so far: a miss records how far each moved and a hit moves it as far.
+resultcache_counters <- function() {
+  list(
+    "future-counter" = list(
+      read = function() {
+        if (!isNamespaceLoaded("future")) return(NULL)
+        get0("futureCounter", envir = get(".package", envir = asNamespace("future")), inherits = FALSE)
+      },
+      add = function(n) {
+        env <- get(".package", envir = asNamespace("future"))
+        assign("futureCounter", get0("futureCounter", envir = env, inherits = FALSE, ifnotfound = 0L) + n, envir = env)
+      }
+    )
+  )
+}
+
+# Package environments where a stock call can leave new entries that change
+# later calls, such as rlang's record of messages shown once per session: a
+# miss records the entries it added and a hit adds those still missing.
+resultcache_registries <- function() {
+  list(
+    "rlang-message-frequency" = function() resultcache_package_env("rlang", "message_freq_env"),
+    "gsva-global" = function() resultcache_package_env("GSVA", "gsva_global")
+  )
+}
+
+resultcache_package_env <- function(pkg, name) {
+  if (!isNamespaceLoaded(pkg)) {
+    return(NULL)
+  }
+  env <- get0(name, envir = asNamespace(pkg), inherits = FALSE)
+  if (is.environment(env)) env else NULL
+}
+
+resultcache_registry_names <- function() {
+  lapply(resultcache_registries(), function(registry) {
+    env <- tryCatch(registry(), error = function(e) NULL)
+    if (is.null(env)) NULL else ls(env, all.names = TRUE)
+  })
+}
+
+resultcache_registry_added <- function(before) {
+  added <- list()
+  registries <- resultcache_registries()
+  for (name in names(registries)) {
+    env <- tryCatch(registries[[name]](), error = function(e) NULL)
+    if (is.null(env)) next
+    new <- setdiff(ls(env, all.names = TRUE), before[[name]])
+    if (length(new) > 0L) {
+      added[[name]] <- mget(new, envir = env)
+    }
+  }
+  added
+}
+
+resultcache_counter_read <- function() {
+  lapply(resultcache_counters(), function(counter) tryCatch(counter$read(), error = function(e) NULL))
+}
+
+resultcache_counter_moves <- function(before, after) {
+  moves <- list()
+  for (name in names(after)) {
+    if (is.numeric(after[[name]]) && length(after[[name]]) == 1L) {
+      from <- if (is.numeric(before[[name]]) && length(before[[name]]) == 1L) before[[name]] else 0L
+      if (!identical(after[[name]], from)) {
+        moves[[name]] <- after[[name]] - from
+      }
+    }
+  }
+  moves
+}
+
 resultcache_state_check <- function() {
   vapply(resultcache_states(), function(state) isTRUE(tryCatch(state$exists(), error = function(e) FALSE)), logical(1))
 }
 
-resultcache_run_recorded <- function(run) {
+# Lookup tables of the arguments that fastmatch::fmatch() gives a hash
+# attribute in place. A miss records which of them gained one, and a hit
+# builds it on the same objects.
+resultcache_hashed_tables <- function(tables) {
+  vapply(tables, function(table) !is.null(attr(table, ".match.hash")), logical(1))
+}
+
+resultcache_hash_tables <- function(tables, which) {
+  for (i in which[which <= length(tables)]) {
+    if (is.null(attr(tables[[i]], ".match.hash")) && requireNamespace("fastmatch", quietly = TRUE)) {
+      fastmatch::fmatch(tables[[i]][1L], tables[[i]])
+    }
+  }
+  invisible()
+}
+
+resultcache_run_recorded <- function(run, tables = list()) {
+  hashed_before <- resultcache_hashed_tables(tables)
   states_before <- resultcache_state_check()
+  counters_before <- resultcache_counter_read()
+  registries_before <- resultcache_registry_names()
   seed_before <- resultcache_seed()
   options_before <- options()
   namespaces_before <- loadedNamespaces()
@@ -427,7 +534,10 @@ resultcache_run_recorded <- function(run) {
     seed_before = seed_before,
     seed_after = resultcache_seed(),
     seconds = proc.time()[["elapsed"]] - started,
-    states = names(which(resultcache_state_check() & !states_before))
+    states = names(which(resultcache_state_check() & !states_before)),
+    counters = resultcache_counter_moves(counters_before, resultcache_counter_read()),
+    registries = resultcache_registry_added(registries_before),
+    tables = which(resultcache_hashed_tables(tables) & !hashed_before)
   )
 }
 
@@ -444,6 +554,9 @@ resultcache_entry <- function(recorded, rng_dependent, seeded = FALSE) {
     seed = recorded$seed_after,
     options = recorded$options,
     states = recorded$states,
+    counters = recorded$counters,
+    registries = recorded$registries,
+    tables = recorded$tables,
     seconds = recorded$seconds
   )
 }
@@ -489,6 +602,7 @@ resultcache_capture <- function() {
     }
   }
   take <- function() {
+    previous_event <- length(events)
     text <- read_new("output", output)
     if (nzchar(text)) {
       add(list(type = "output", text = text))
@@ -498,12 +612,12 @@ resultcache_capture <- function() {
       return(invisible())
     }
     pass_on(text)
-    last <- if (length(events) > 0L) events[[length(events)]] else NULL
+    last <- if (previous_event > 0L) events[[previous_event]] else NULL
     if (!is.null(last) && last$type %in% c("message", "warning") && !isTRUE(last$printed)) {
       printed <- resultcache_printed(last, text)
       if (printed > 0L) {
-        events[[length(events)]]$printed <<- TRUE
-        events[[length(events)]]$immediate <<- identical(last$type, "warning")
+        events[[previous_event]]$printed <<- TRUE
+        events[[previous_event]]$immediate <<- identical(last$type, "warning")
         text <- substring(text, printed + 1L)
       }
     }
@@ -555,7 +669,7 @@ resultcache_printed <- function(event, text) {
   if (identical(substr(text, end + 1L, end + 1L), "\n")) end + 1L else end
 }
 
-resultcache_replay <- function(entry) {
+resultcache_replay <- function(entry, tables = list()) {
   for (ns in entry$namespaces) {
     try(loadNamespace(ns), silent = TRUE)
   }
@@ -567,6 +681,25 @@ resultcache_replay <- function(entry) {
     if (!isTRUE(tryCatch(states[[name]]$exists(), error = function(e) TRUE))) {
       try(states[[name]]$create(), silent = TRUE)
     }
+  }
+  registries <- resultcache_registries()
+  for (name in intersect(names(entry$registries), names(registries))) {
+    try({
+      env <- registries[[name]]()
+      added <- entry$registries[[name]]
+      for (key in names(added)) {
+        if (is.environment(env) && !exists(key, envir = env, inherits = FALSE)) {
+          assign(key, added[[key]], envir = env)
+        }
+      }
+    }, silent = TRUE)
+  }
+  if (length(entry$tables) > 0L) {
+    try(resultcache_hash_tables(tables, entry$tables), silent = TRUE)
+  }
+  counters <- resultcache_counters()
+  for (name in intersect(names(entry$counters), names(counters))) {
+    try(counters[[name]]$add(entry$counters[[name]]), silent = TRUE)
   }
   if (length(entry$options) > 0L) {
     options(entry$options)
