@@ -1,3 +1,7 @@
+# v26.12.4 (2026-12-01)
+
+- Stored results are used again on Bioconductor 3.22 (R 4.5.3), Seurat 5.5.1 and 5.6.0, Signac 1.17.0 and R 4.6.1, the versions they were first built and tested on.
+
 # v26.12.3 (2026-12-01)
 
 - Lists cli, fastmatch and future as suggested packages, since stored results read their state when they are installed.
