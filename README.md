@@ -91,17 +91,17 @@ kk <- clusterProfiler::enrichKEGG(genes, organism = "hsa")
 - **DESeq2:** `DESeq2::DESeq()` calculates the trimmed means for Cook's distances with one sort for each matrix instead of one call for each gene. The speed-up is largest with few samples in each group of the design. paradoxR uses a gene's value only where it is provably equal to the original; for all other genes, the original calculation runs.
 - **sva:** `sva::ComBat_seq()` adjusts all counts in one vectorised step instead of one call for each count.
 
-**First-call times** in a new R session, original function against paradoxR, median of 5 runs. The results are identical. Setup: Bioconductor 3.23, R 4.6.2, DESeq2 1.52.0, sva 3.60.0, 30,000 simulated genes; 24 samples for `DESeq()`, 12 samples in 2 batches for `ComBat_seq()`.
+**First-call times** in a new R session, original function against paradoxR, median of 5 runs. The results are identical. Setup: Bioconductor 3.24, R 4.6.2, DESeq2 1.54.0, sva 3.59.0, 30,000 simulated genes; 24 samples for `DESeq()`, 12 samples in 2 batches for `ComBat_seq()`.
 
 | Call | Original | paradoxR | Speed-up |
 |---|---|---|---|
-| `DESeq2::DESeq()`, `~ batch + group`, 8 groups of 3 samples | 16.54 s | 8.47 s | 2x |
-| `DESeq2::DESeq()`, `~ batch + group`, 4 groups of 6 samples | 10.03 s | 6.15 s | 1.6x |
-| `DESeq2::DESeq()`, `~ group`, 2 groups of 12 samples | 7.90 s | 5.89 s | 1.3x |
-| `DESeq2::DESeq()`, `~ x`, continuous covariate | 6.42 s | 5.49 s | 1.2x |
-| `sva::ComBat_seq(group = )` | 4.48 s | 2.50 s | 1.8x |
-| `sva::ComBat_seq()`, no group | 3.62 s | 2.01 s | 1.8x |
-| `sva::ComBat_seq(group = , covar_mod = )`, 3 batches | 8.62 s | 7.67 s | 1.1x |
+| `DESeq2::DESeq()`, `~ batch + group`, 8 groups of 3 samples | 17.90 s | 9.11 s | 2x |
+| `DESeq2::DESeq()`, `~ batch + group`, 4 groups of 6 samples | 10.65 s | 6.69 s | 1.6x |
+| `DESeq2::DESeq()`, `~ group`, 2 groups of 12 samples | 8.75 s | 6.87 s | 1.3x |
+| `DESeq2::DESeq()`, `~ x`, continuous covariate | 6.88 s | 5.92 s | 1.2x |
+| `sva::ComBat_seq(group = )` | 4.33 s | 2.38 s | 1.8x |
+| `sva::ComBat_seq()`, no group | 3.57 s | 1.88 s | 1.9x |
+| `sva::ComBat_seq(group = , covar_mod = )`, 3 batches | 9.18 s | 7.62 s | 1.2x |
 
 ## Stored results
 
