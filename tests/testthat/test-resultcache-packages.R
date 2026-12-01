@@ -9,6 +9,7 @@ stock <- function(pkg, code, env = parent.frame()) {
 
 test_that("Seurat::FindAllMarkers() returns the original result from the cache", {
   skip_if_no_bioc("Seurat")
+  skip_if_unverified("seurat-findallmarkers")
   local_result_cache()
   loadNamespace("Seurat")
   use_speedups("Seurat")
@@ -25,6 +26,7 @@ test_that("Seurat::FindAllMarkers() returns the original result from the cache",
 
 test_that("Seurat::FindAllMarkers() reruns only when a part it reads changes", {
   skip_if_no_bioc("Seurat")
+  skip_if_unverified("seurat-findallmarkers")
   local_result_cache()
   loadNamespace("Seurat")
   use_speedups("Seurat")
@@ -70,6 +72,7 @@ test_that("Seurat::FindAllMarkers() reruns only when a part it reads changes", {
 test_that("DiffBind::dba.count() returns the original counts and sees changed BAM files", {
   skip_if_no_bioc("DiffBind")
   skip_if_no_bioc("Rsamtools")
+  skip_if_unverified("diffbind-dba-count")
   local_result_cache()
   loadNamespace("DiffBind")
   use_speedups("DiffBind")
@@ -116,6 +119,7 @@ expect_cached <- function(pkg, code, part, env = parent.frame()) {
 
 test_that("Seurat dimensional reduction, neighbours and SCTransform return the original results", {
   skip_if_no_bioc("Seurat")
+  skip_if_unverified("seurat-runpca", "seurat-findneighbors", "seurat-runumap", "seurat-sctransform")
   local_result_cache()
   loadNamespace("Seurat")
   use_speedups("Seurat")
@@ -136,6 +140,7 @@ test_that("Seurat dimensional reduction, neighbours and SCTransform return the o
 
 test_that("Seurat RunPCA() reruns when the scaled data change but not for unrelated changes", {
   skip_if_no_bioc("Seurat")
+  skip_if_unverified("seurat-runpca")
   local_result_cache()
   loadNamespace("Seurat")
   use_speedups("Seurat")
@@ -157,6 +162,7 @@ test_that("Seurat RunPCA() reruns when the scaled data change but not for unrela
 
 test_that("Seurat IntegrateLayers() returns the original integrated reduction", {
   skip_if_no_bioc("Seurat")
+  skip_if_unverified("seurat-ccaintegration")
   local_result_cache()
   loadNamespace("Seurat")
   use_speedups("Seurat")
@@ -178,6 +184,7 @@ test_that("Seurat IntegrateLayers() returns the original integrated reduction", 
 test_that("csaw and summarizeOverlaps() counts match the original and see changed BAM files", {
   skip_if_no_bioc("csaw")
   skip_if_no_bioc("GenomicAlignments")
+  skip_if_unverified("csaw-windowcounts", "csaw-regioncounts", "genomicalignments-summarizeoverlaps")
   local_result_cache()
   loadNamespace("csaw")
   loadNamespace("GenomicAlignments")
@@ -205,6 +212,7 @@ test_that("ChIPseeker getTagMatrix() and EnrichedHeatmap return the original res
   skip_if_no_bioc("ChIPseeker")
   skip_if_no_bioc("EnrichedHeatmap")
   skip_if_no_bioc("TxDb.Hsapiens.UCSC.hg19.knownGene")
+  skip_if_unverified("chipseeker-gettagmatrix", "enrichedheatmap-normalizetomatrix")
   local_result_cache()
   loadNamespace("ChIPseeker")
   loadNamespace("EnrichedHeatmap")
@@ -225,6 +233,7 @@ test_that("ChIPseeker getTagMatrix() and EnrichedHeatmap return the original res
 test_that("Signac::FeatureMatrix() returns the original counts", {
   skip_if_no_bioc("Signac")
   skip_if_no_bioc("Rsamtools")
+  skip_if_unverified("signac-featurematrix")
   local_result_cache()
   loadNamespace("Signac")
   use_speedups("Signac")
@@ -246,6 +255,7 @@ test_that("Signac::FeatureMatrix() returns the original counts", {
 
 test_that("GSVA::gsva() on a dense matrix returns the original scores", {
   skip_if_no_bioc("GSVA")
+  skip_if_unverified("gsva-gsva")
   local_result_cache()
   loadNamespace("GSVA")
   use_speedups("GSVA")
@@ -260,6 +270,7 @@ test_that("GSVA::gsva() on a dense matrix returns the original scores", {
 
 test_that("sva::ComBat_seq() returns the original counts and repeats its printed output", {
   skip_if_no_bioc("sva")
+  skip_if_unverified("sva-combatseq")
   local_result_cache()
   loadNamespace("sva")
   use_speedups("sva")
@@ -273,6 +284,7 @@ test_that("sva::ComBat_seq() returns the original counts and repeats its printed
 
 test_that("DESeq2::lfcShrink() returns the original estimates across DESeq() runs", {
   skip_if_no_bioc("DESeq2")
+  skip_if_unverified("deseq2-lfcshrink")
   local_result_cache()
   loadNamespace("DESeq2")
   use_speedups("DESeq2")
@@ -287,6 +299,7 @@ test_that("DESeq2::lfcShrink() returns the original estimates across DESeq() run
 })
 
 test_that("stats::hclust() keeps the caller's call and skips small inputs", {
+  skip_if_unverified("stats-hclust")
   local_result_cache()
   use_speedups("stats")
   expect_true(gocache_patched("stats", "hclust"))
@@ -301,6 +314,7 @@ test_that("stats::hclust() keeps the caller's call and skips small inputs", {
 
 test_that("MASS::kde2d() returns the original density and skips small inputs", {
   skip_if_not_installed("MASS")
+  skip_if_unverified("mass-kde2d")
   local_result_cache()
   loadNamespace("MASS")
   use_speedups("MASS")

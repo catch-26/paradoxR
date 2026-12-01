@@ -158,6 +158,38 @@ test_that("the cache can be turned off with options", {
   expect_length(stored_results(), 0L)
 })
 
+test_that("results are stored only on verified package versions", {
+  local_result_cache()
+  runs <- 0
+  toy <- local_cached_function(function(x) {
+    runs <<- runs + 1
+    x
+  }, verified = FALSE)
+  toy(1)
+  toy(1)
+  expect_identical(runs, 2)
+  expect_length(stored_results(), 0L)
+})
+
+test_that("the verified versions are those of the function's own package", {
+  testthat::local_mocked_bindings(
+    resultcache_specs = function() list(toy = list(pkg = "stats", name = "toy"))
+  )
+  version <- compat_installed_version("stats")
+  expect_true(resultcache_verified("toy", list(toy = c("0.0.1", version))))
+  expect_false(resultcache_verified("toy", list(toy = "0.0.1")))
+  expect_false(resultcache_verified("toy", list()))
+  expect_false(resultcache_verified("other", list(other = version)))
+})
+
+test_that("every stored function has a list of verified versions", {
+  expect_setequal(names(compat_results), names(resultcache_specs()))
+  for (versions in compat_results) {
+    expect_type(versions, "character")
+    expect_false(anyNA(package_version(versions, strict = FALSE)))
+  }
+})
+
 test_that("nothing is stored on a network file system", {
   local_result_cache()
   testthat::local_mocked_bindings(cache_fs = function(dir = gocache_dir()) list(type = "nfs4", total = 1e15, free = 1e15))

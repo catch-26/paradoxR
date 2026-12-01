@@ -19,10 +19,11 @@ local_result_cache <- function(env = parent.frame()) {
 
 # A cached copy of `fun` registered under the spec `spec`, as the patch
 # registry would install it.
-local_cached_function <- function(fun, spec = list(), env = parent.frame()) {
+local_cached_function <- function(fun, spec = list(), verified = TRUE, env = parent.frame()) {
   spec <- utils::modifyList(list(pkg = "paradoxRtoy", name = "toy", packages = character()), spec)
   testthat::local_mocked_bindings(
     resultcache_specs = function() list(toy = spec),
+    resultcache_verified = function(id) verified,
     .env = env
   )
   original <- gocache$original
@@ -63,4 +64,10 @@ make_dba_files <- function(dir, n_reads = 4000L, seed = 1L) {
     utils::write.table(peaks, samples$Peaks[i], sep = "\t", quote = FALSE, row.names = FALSE, col.names = FALSE)
   }
   samples
+}
+
+skip_if_unverified <- function(...) {
+  for (id in c(...)) {
+    testthat::skip_if_not(resultcache_verified(id), paste(id, "is not verified for the installed version"))
+  }
 }

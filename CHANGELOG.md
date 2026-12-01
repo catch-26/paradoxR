@@ -1,3 +1,7 @@
+# v26.12.2 (2026-12-01)
+
+- Stored results are used only on package versions where a reused result was checked identical to the original in new R sessions: Bioconductor 3.23 and 3.24, Seurat 6.0.0 and 6.0.1, Signac 1.17.1, R 4.6.2 for `stats::hclust()` and MASS 7.3-66. Other versions run the original function and store nothing.
+
 # v26.12.1 (2026-12-01)
 
 - Stored results: a reused result now leaves the session as the original call does in more cases: `Seurat::SCTransform()` and `IntegrateLayers(method = HarmonyIntegration)` print each message once (some were printed twice), messages shown once per session are not shown again later, `Signac::FeatureMatrix()` gives the fragment object's cell names the same lookup index, and internal counters and settings of future, cli and GSVA match. Reading package versions no longer leaves files in the session's temporary folder.

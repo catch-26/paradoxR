@@ -102,8 +102,22 @@ resultcache_call <- function(id, frame) {
   finish(withVisible(resultcache_record(plan, run)))
 }
 
+# TRUE when the installed version of the function's package is one where
+# stored results were verified (compat_results).
+resultcache_verified <- function(id, verified = compat_results) {
+  spec <- resultcache_specs()[[id]]
+  if (is.null(spec)) {
+    return(FALSE)
+  }
+  installed <- compat_installed_version(spec$pkg)
+  !is.na(installed) && installed %in% verified[[id]]
+}
+
 resultcache_plan <- function(id, spec, original, frame, supplied, has_dots) {
   if (!resultcache_enabled() || !rlang::is_installed("rlang", version = "1.3.0")) {
+    return(NULL)
+  }
+  if (!resultcache_verified(id)) {
     return(NULL)
   }
   if (isNamespaceLoaded("targets") && isTRUE(tryCatch(targets::tar_active(), error = function(e) FALSE))) {

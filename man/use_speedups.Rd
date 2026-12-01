@@ -65,8 +65,8 @@ PCA and Harmony), \code{Signac::FeatureMatrix()}, \code{DiffBind::dba.count()},
 \code{DESeq2::lfcShrink()}, \code{stats::hclust()} on 5,000 or more objects and
 \code{MASS::kde2d()} on large inputs are stored on disk, so running a script
 or rendering a document again returns them at once when nothing they
-depend on has changed. A stored result is
-used only when the argument values, the content of every input file
+depend on has changed. Results are stored and reused only on the
+package versions they were checked against, and only when the argument values, the content of every input file
 (BAM files and their indexes, fragment files, peak files and annotation
 databases), the installed versions of the package and everything it depends on,
 the R build and the relevant options all match. A hit repeats what the

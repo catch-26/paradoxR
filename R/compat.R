@@ -119,6 +119,35 @@ compat_ports <- list(
   )
 )
 
+# Stored results are used only on versions of the function's package where a
+# reused result was checked identical() to the original in fresh sessions.
+# Other versions run the original and store nothing. Each entry of
+# resultcache_specs() lists its verified versions here; add versions, never
+# remove them.
+compat_results <- list(
+  "seurat-findallmarkers" = c("6.0.0", "6.0.1"),
+  "diffbind-dba-count" = c("3.22.2", "3.24.0"),
+  "seurat-runpca" = c("6.0.0", "6.0.1"),
+  "seurat-runumap" = c("6.0.0", "6.0.1"),
+  "seurat-findneighbors" = c("6.0.0", "6.0.1"),
+  "seurat-sctransform" = c("6.0.0", "6.0.1"),
+  "seurat-ccaintegration" = c("6.0.0", "6.0.1"),
+  "seurat-rpcaintegration" = c("6.0.0", "6.0.1"),
+  "seurat-jointpcaintegration" = c("6.0.0", "6.0.1"),
+  "seurat-harmonyintegration" = c("6.0.0", "6.0.1"),
+  "csaw-windowcounts" = c("1.46.0", "1.48.0"),
+  "csaw-regioncounts" = c("1.46.0", "1.48.0"),
+  "genomicalignments-summarizeoverlaps" = c("1.48.0", "1.50.0"),
+  "chipseeker-gettagmatrix" = c("1.48.1", "1.50.0"),
+  "enrichedheatmap-normalizetomatrix" = c("1.42.0", "1.44.0"),
+  "signac-featurematrix" = "1.17.1",
+  "gsva-gsva" = c("2.6.15", "3.0.2"),
+  "sva-combatseq" = c("3.60.0", "3.59.0"),
+  "deseq2-lfcshrink" = c("1.52.0", "1.54.0"),
+  "stats-hclust" = "4.6.2",
+  "mass-kde2d" = "7.3.66"
+)
+
 compat_installed_version <- function(pkg) {
   tryCatch(as.character(utils::packageVersion(pkg)), error = function(e) NA_character_)
 }
