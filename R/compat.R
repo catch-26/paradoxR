@@ -141,9 +141,9 @@ compat_results <- list(
   "chipseeker-gettagmatrix" = c("1.46.1", "1.48.1", "1.50.0"),
   "enrichedheatmap-normalizetomatrix" = c("1.40.1", "1.42.0", "1.44.0"),
   "signac-featurematrix" = c("1.17.0", "1.17.1"),
-  "gsva-gsva" = c("2.4.9", "2.6.15", "3.0.2"),
-  "sva-combatseq" = c("3.58.0", "3.60.0", "3.59.0"),
-  "deseq2-lfcshrink" = c("1.50.2", "1.52.0", "1.54.0"),
+  "gsva-gsva" = c("2.4.9", "2.6.15", "3.0.2", "3.0.5"),
+  "sva-combatseq" = c("3.58.0", "3.60.0", "3.59.0", "3.62.1"),
+  "deseq2-lfcshrink" = c("1.50.2", "1.52.0", "1.54.0", "1.54.1"),
   "stats-hclust" = c("4.5.3", "4.6.1", "4.6.2"),
   "mass-kde2d" = "7.3.66"
 )
