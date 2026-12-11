@@ -1,3 +1,7 @@
+# v26.12.6 (2026-12-11)
+
+- The faster `DESeq2::DESeq()` and `sva::ComBat_seq()` paths are used on DESeq2 1.54.1 and sva 3.62.1.
+
 # v26.12.5 (2026-12-09)
 
 - Stored results are used on GSVA 3.0.5, sva 3.62.1 and DESeq2 1.54.1.
