@@ -162,8 +162,114 @@ resultcache_specs <- function() {
         n <- if (is.null(args$n)) 25 else args$n
         as.numeric(length(args$x)) * prod(rep_len(n, 2L)) < 2e8
       }
+    ),
+    "scuttle-pooledsizefactors" = list(
+      pkg = "scuttle",
+      name = "pooledSizeFactors,ANY",
+      packages = character(),
+      options = character(),
+      bypass = function(args) !resultcache_in_memory(args$x) || !resultcache_in_memory(resultcache_without(args[["..."]], "BPPARAM"))
+    ),
+    "scuttle-calculatepooledfactors" = list(
+      pkg = "scuttle",
+      name = ".calculate_pooled_factors",
+      packages = character(),
+      options = character(),
+      bypass = function(args) !resultcache_in_memory(resultcache_without(args, "BPPARAM"))
+    ),
+    "scrapper-runpca" = resultcache_scrapper("runPca"),
+    "scrapper-runumap" = resultcache_scrapper("runUmap", bypass = resultcache_scrapper_neighbors_bypass),
+    "scrapper-runtsne" = resultcache_scrapper("runTsne", bypass = resultcache_scrapper_neighbors_bypass),
+    "scrapper-correctmnn" = resultcache_scrapper("correctMnn", bypass = resultcache_scrapper_neighbors_bypass),
+    "scrapper-scoremarkers" = resultcache_scrapper("scoreMarkers"),
+    "bluster-clusterrows-snn" = resultcache_bluster_graph("SNNGraphParam"),
+    "bluster-clusterrows-knn" = resultcache_bluster_graph("KNNGraphParam"),
+    "scater-calculatepca" = list(
+      pkg = "scater",
+      name = ".calculate_pca",
+      packages = character(),
+      options = "^BiocSingularParam\\.",
+      bypass = resultcache_exact_pca_bypass
+    ),
+    "scater-calculatepca-any" = list(
+      pkg = "scater",
+      name = "calculatePCA,ANY",
+      packages = character(),
+      options = "^BiocSingularParam\\.",
+      bypass = function(args) resultcache_exact_pca_bypass(c(list(x = args$x), args[["..."]]))
     )
   )
+}
+
+# Matrices held in memory: base matrices and vectors, Matrix classes and
+# DelayedArray objects whose seeds are all held in memory. A file-backed
+# seed (HDF5, TileDB, ...) would enter the key by its path only, and a
+# delayed operation that holds a function would differ between sessions, so
+# arguments with either are not stored.
+resultcache_in_memory <- function(x, depth = 0L) {
+  if (depth > 20L || is.environment(x) || typeof(x) %in% c("externalptr", "closure", "weakref")) {
+    return(FALSE)
+  }
+  if (isS4(x)) {
+    delayed <- methods::is(x, "DelayedOp") || methods::is(x, "DelayedArray")
+    if (!delayed && isNamespaceLoaded("BiocGenerics") && methods::hasMethod(BiocGenerics::path, class(x))) {
+      return(FALSE)
+    }
+    slots <- methods::slotNames(x)
+    return(all(vapply(slots, function(slot) resultcache_in_memory(methods::slot(x, slot), depth + 1L), logical(1))))
+  }
+  if (is.list(x)) {
+    return(all(vapply(x, resultcache_in_memory, logical(1), depth = depth + 1L)))
+  }
+  TRUE
+}
+
+resultcache_without <- function(args, drop) {
+  if (is.null(names(args))) args else args[!names(args) %in% drop]
+}
+
+# scrapper's functions set their own random seeds in compiled code (with
+# fixed defaults) and leave R's random number state alone.
+resultcache_scrapper <- function(name, bypass = NULL) {
+  list(
+    pkg = "scrapper",
+    name = name,
+    packages = character(),
+    options = character(),
+    bypass = function(args) !resultcache_in_memory(resultcache_without(args, "BNPARAM")) || (!is.null(bypass) && isTRUE(bypass(args)))
+  )
+}
+
+# Neighbour searches other than the default Annoy or the exact ones are
+# not stored.
+resultcache_scrapper_neighbors_bypass <- function(args) {
+  param <- args$BNPARAM
+  !is.null(param) && !class(param)[[1L]] %in% c("AnnoyParam", "KmknnParam", "VptreeParam", "ExhaustiveParam")
+}
+
+# Graph clustering with a function that does not draw random numbers;
+# full = TRUE returns the graph, which holds an external pointer.
+resultcache_bluster_graph <- function(param) {
+  list(
+    pkg = "bluster",
+    name = paste0("clusterRows,ANY#", param),
+    packages = character(),
+    options = character(),
+    bypass = function(args) {
+      blusparam <- args$BLUSPARAM
+      !methods::is(blusparam, param) || isTRUE(args$full) || !resultcache_in_memory(args$x) ||
+        !methods::slot(blusparam, "cluster.fun") %in% c("walktrap", "fast_greedy") ||
+        length(methods::slot(blusparam, "cluster.args")) > 0L ||
+        !class(methods::slot(blusparam, "BNPARAM"))[[1L]] %in% c("KmknnParam", "VptreeParam", "ExhaustiveParam")
+    }
+  )
+}
+
+# Only the exact singular value decomposition: the default and the other
+# decompositions draw from R's random numbers.
+resultcache_exact_pca_bypass <- function(args) {
+  param <- if (is.null(args$BSPARAM)) BiocSingular::bsparam() else args$BSPARAM
+  !methods::is(param, "ExactParam") || !resultcache_in_memory(args$x) || !resultcache_in_memory(args$subset_row)
 }
 
 # lfcShrink() never reads the fitted dispersion function of the

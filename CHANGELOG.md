@@ -1,3 +1,8 @@
+# v26.12.8 (2026-12-13)
+
+- Stored results: single-cell steps of Bioconductor workflows are stored and reused when a script or document runs again: pooled size factors from `scuttle::pooledSizeFactors()`, `scuttle::computePooledFactors()` and `scran::computeSumFactors()`; `scrapper::runPca()`, `runUmap()`, `runTsne()`, `correctMnn()` and `scoreMarkers()`; graph-based clustering with `bluster::clusterRows()` and `scran::clusterCells()` (walktrap or fast greedy); and exact PCA with `scater::runPCA()` and `calculatePCA()` (`BSPARAM = BiocSingular::ExactParam()`). Changes to other parts of a SingleCellExperiment do not count as a change. Data held in an HDF5 file or another file-backed array is not stored.
+- `use_speedups()` and `reset_speedups()` also switch S4 methods that R had already selected for a subclass, such as a sparse matrix, so the replaced or the original method runs as set.
+
 # v26.12.7 (2026-12-13)
 
 - `miloR::calcNhoodDistance()` is faster, with identical results: distances within each neighbourhood are computed one column per cell instead of one call per pair of cells, and the reduced dimensions are read once instead of once per neighbourhood. `options(paradoxR.milor = FALSE)` or `reset_speedups("miloR")` keeps the original function.

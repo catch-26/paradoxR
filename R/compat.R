@@ -153,7 +153,18 @@ compat_results <- list(
   "sva-combatseq" = c("3.58.0", "3.60.0", "3.59.0", "3.62.1"),
   "deseq2-lfcshrink" = c("1.50.2", "1.52.0", "1.54.0", "1.54.1"),
   "stats-hclust" = c("4.5.3", "4.6.1", "4.6.2"),
-  "mass-kde2d" = "7.3.66"
+  "mass-kde2d" = "7.3.66",
+  "scuttle-pooledsizefactors" = "1.24.0",
+  "scuttle-calculatepooledfactors" = "1.24.0",
+  "scrapper-runpca" = "1.8.0",
+  "scrapper-runumap" = "1.8.0",
+  "scrapper-runtsne" = "1.8.0",
+  "scrapper-correctmnn" = "1.8.0",
+  "scrapper-scoremarkers" = "1.8.0",
+  "bluster-clusterrows-snn" = "1.24.0",
+  "bluster-clusterrows-knn" = "1.24.0",
+  "scater-calculatepca" = "1.42.0",
+  "scater-calculatepca-any" = "1.42.0"
 )
 
 compat_installed_version <- function(pkg) {

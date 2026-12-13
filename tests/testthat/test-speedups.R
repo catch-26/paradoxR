@@ -21,7 +21,7 @@ local_all_speedups <- function(env = parent.frame()) {
 test_that("package names are matched without regard to case", {
   expect_identical(speedups_packages(NULL), speedups_all_packages())
   expect_identical(speedups_packages(c("deseq2", "SVA", "DESeq2")), c("DESeq2", "sva"))
-  expect_setequal(speedups_all_packages(), c("clusterProfiler", "GOSemSim", "DOSE", "DESeq2", "sva", "Seurat", "DiffBind", "csaw", "GenomicAlignments", "ChIPseeker", "EnrichedHeatmap", "Signac", "GSVA", "stats", "MASS", "miloR"))
+  expect_setequal(speedups_all_packages(), c("clusterProfiler", "GOSemSim", "DOSE", "DESeq2", "sva", "Seurat", "DiffBind", "csaw", "GenomicAlignments", "ChIPseeker", "EnrichedHeatmap", "Signac", "GSVA", "stats", "MASS", "miloR", "scuttle", "scrapper", "bluster", "scater"))
 })
 
 test_that("unknown package names are an error", {

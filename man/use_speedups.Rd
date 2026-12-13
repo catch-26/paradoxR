@@ -14,7 +14,8 @@ reset_speedups(packages = NULL)
 \code{"clusterProfiler"}, \code{"DOSE"}, \code{"GOSemSim"}, \code{"DESeq2"}, \code{"sva"},
 \code{"miloR"}, \code{"Seurat"}, \code{"Signac"}, \code{"DiffBind"}, \code{"csaw"},
 \code{"GenomicAlignments"}, \code{"ChIPseeker"}, \code{"EnrichedHeatmap"}, \code{"GSVA"},
-\code{"stats"} and \code{"MASS"}.
+\code{"scuttle"}, \code{"scrapper"}, \code{"bluster"}, \code{"scater"}, \code{"stats"} and
+\code{"MASS"}.
 \code{NULL}, the default, means all of them.}
 }
 \value{
@@ -27,7 +28,8 @@ function.
 \description{
 \code{use_speedups()} replaces functions inside clusterProfiler, DOSE, GOSemSim,
 DESeq2, sva, miloR, Seurat, Signac, DiffBind, csaw, GenomicAlignments,
-ChIPseeker, EnrichedHeatmap, GSVA, stats and MASS so that
+ChIPseeker, EnrichedHeatmap, GSVA, scuttle, scrapper, bluster, scater,
+stats and MASS so that
 \code{clusterProfiler::enrichGO()}, \code{clusterProfiler::simplify()} and the
 functions that call them, such as \code{clusterProfiler::compareCluster()},
 reuse earlier work and run faster:
@@ -68,8 +70,15 @@ PCA and Harmony), \code{Signac::FeatureMatrix()}, \code{DiffBind::dba.count()},
 \code{GenomicAlignments::summarizeOverlaps()} on BAM files,
 \code{ChIPseeker::getTagMatrix()}, \code{EnrichedHeatmap::normalizeToMatrix()},
 \code{GSVA::gsva()} on a dense matrix, \code{sva::ComBat_seq()},
-\code{DESeq2::lfcShrink()}, \code{stats::hclust()} on 5,000 or more objects and
-\code{MASS::kde2d()} on large inputs are stored on disk, so running a script
+\code{DESeq2::lfcShrink()}, \code{stats::hclust()} on 5,000 or more objects,
+\code{MASS::kde2d()} on large inputs, \code{scuttle::pooledSizeFactors()} (also
+through \code{scuttle::computePooledFactors()} and
+\code{scran::computeSumFactors()}), \code{scrapper::runPca()}, \code{runUmap()},
+\code{runTsne()}, \code{correctMnn()} and \code{scoreMarkers()},
+\code{bluster::clusterRows()} with a shared or k-nearest-neighbour graph
+clustered by walktrap or fast greedy (also through
+\code{scran::clusterCells()}), and \code{scater::runPCA()} and \code{calculatePCA()}
+with \code{BSPARAM = BiocSingular::ExactParam()} are stored on disk, so running a script
 or rendering a document again returns them at once when nothing they
 depend on has changed. Results are stored and reused only on the
 package versions they were checked against, and only when the argument values, the content of every input file
@@ -84,7 +93,8 @@ packages and the random number state. Only calls that took at least
 (\code{options(paradoxR.result_cache_min_ratio = )}) are stored, and
 \code{options(paradoxR.result_cache = FALSE)} turns this off. Nothing is stored
 when the cache directory is on a network drive or when the \code{ps} package,
-which measures free disk space, is not installed.
+which measures free disk space, is not installed. Single-cell data held
+in an HDF5 file or another file-backed array is not stored.
 }
 
 Called automatically when paradoxR is loaded. Packages loaded later are

@@ -72,7 +72,18 @@ gocache_patches <- function() {
     list(pkg = "sva", name = "ComBat_seq", make = resultcache_make("sva-combatseq"), exported = TRUE, option = "paradoxR.result_cache"),
     list(pkg = "DESeq2", name = "lfcShrink", make = resultcache_make("deseq2-lfcshrink"), exported = TRUE, option = "paradoxR.result_cache"),
     list(pkg = "stats", name = "hclust", make = resultcache_make("stats-hclust"), exported = TRUE, option = "paradoxR.result_cache"),
-    list(pkg = "MASS", name = "kde2d", make = resultcache_make("mass-kde2d"), exported = TRUE, option = "paradoxR.result_cache")
+    list(pkg = "MASS", name = "kde2d", make = resultcache_make("mass-kde2d"), exported = TRUE, option = "paradoxR.result_cache"),
+    list(pkg = "scuttle", name = "pooledSizeFactors,ANY", make = resultcache_make("scuttle-pooledsizefactors"), option = "paradoxR.result_cache"),
+    list(pkg = "scuttle", name = ".calculate_pooled_factors", make = resultcache_make("scuttle-calculatepooledfactors"), fallback = FALSE, option = "paradoxR.result_cache"),
+    list(pkg = "scrapper", name = "runPca", make = resultcache_make("scrapper-runpca"), exported = TRUE, option = "paradoxR.result_cache"),
+    list(pkg = "scrapper", name = "runUmap", make = resultcache_make("scrapper-runumap"), exported = TRUE, option = "paradoxR.result_cache"),
+    list(pkg = "scrapper", name = "runTsne", make = resultcache_make("scrapper-runtsne"), exported = TRUE, option = "paradoxR.result_cache"),
+    list(pkg = "scrapper", name = "correctMnn", make = resultcache_make("scrapper-correctmnn"), exported = TRUE, option = "paradoxR.result_cache"),
+    list(pkg = "scrapper", name = "scoreMarkers", make = resultcache_make("scrapper-scoremarkers"), exported = TRUE, option = "paradoxR.result_cache"),
+    list(pkg = "bluster", name = "clusterRows,ANY#SNNGraphParam", make = resultcache_make("bluster-clusterrows-snn"), option = "paradoxR.result_cache"),
+    list(pkg = "bluster", name = "clusterRows,ANY#KNNGraphParam", make = resultcache_make("bluster-clusterrows-knn"), option = "paradoxR.result_cache"),
+    list(pkg = "scater", name = ".calculate_pca", make = resultcache_make("scater-calculatepca"), fallback = FALSE, option = "paradoxR.result_cache"),
+    list(pkg = "scater", name = "calculatePCA,ANY", make = resultcache_make("scater-calculatepca-any"), option = "paradoxR.result_cache")
   )
 }
 
@@ -149,9 +160,14 @@ gocache_s4_patched <- function(pkg, name) {
 gocache_s4_set <- function(pkg, name, fun) {
   signature <- gocache_s4_signature(name)
   for (table in gocache_s4_tables(pkg, name)) {
-    method <- get(signature, envir = table)
-    method@.Data <- fun
-    assign(signature, method, envir = table)
+    for (label in ls(table, all.names = TRUE)) {
+      method <- get(label, envir = table)
+      inherited <- methods::is(method, "MethodDefinition") && identical(paste(method@defined, collapse = "#"), signature)
+      if (identical(label, signature) || inherited) {
+        method@.Data <- fun
+        assign(label, method, envir = table)
+      }
+    }
   }
   invisible(TRUE)
 }
@@ -248,7 +264,8 @@ gocache_revert <- function(patch) {
 #'
 #' `use_speedups()` replaces functions inside clusterProfiler, DOSE, GOSemSim,
 #' DESeq2, sva, miloR, Seurat, Signac, DiffBind, csaw, GenomicAlignments,
-#' ChIPseeker, EnrichedHeatmap, GSVA, stats and MASS so that
+#' ChIPseeker, EnrichedHeatmap, GSVA, scuttle, scrapper, bluster, scater,
+#' stats and MASS so that
 #' `clusterProfiler::enrichGO()`, `clusterProfiler::simplify()` and the
 #' functions that call them, such as `clusterProfiler::compareCluster()`,
 #' reuse earlier work and run faster:
@@ -287,8 +304,15 @@ gocache_revert <- function(patch) {
 #'   `GenomicAlignments::summarizeOverlaps()` on BAM files,
 #'   `ChIPseeker::getTagMatrix()`, `EnrichedHeatmap::normalizeToMatrix()`,
 #'   `GSVA::gsva()` on a dense matrix, `sva::ComBat_seq()`,
-#'   `DESeq2::lfcShrink()`, `stats::hclust()` on 5,000 or more objects and
-#'   `MASS::kde2d()` on large inputs are stored on disk, so running a script
+#'   `DESeq2::lfcShrink()`, `stats::hclust()` on 5,000 or more objects,
+#'   `MASS::kde2d()` on large inputs, `scuttle::pooledSizeFactors()` (also
+#'   through `scuttle::computePooledFactors()` and
+#'   `scran::computeSumFactors()`), `scrapper::runPca()`, `runUmap()`,
+#'   `runTsne()`, `correctMnn()` and `scoreMarkers()`,
+#'   `bluster::clusterRows()` with a shared or k-nearest-neighbour graph
+#'   clustered by walktrap or fast greedy (also through
+#'   `scran::clusterCells()`), and `scater::runPCA()` and `calculatePCA()`
+#'   with `BSPARAM = BiocSingular::ExactParam()` are stored on disk, so running a script
 #'   or rendering a document again returns them at once when nothing they
 #'   depend on has changed. Results are stored and reused only on the
 #'   package versions they were checked against, and only when the argument values, the content of every input file
@@ -303,7 +327,8 @@ gocache_revert <- function(patch) {
 #'   (`options(paradoxR.result_cache_min_ratio = )`) are stored, and
 #'   `options(paradoxR.result_cache = FALSE)` turns this off. Nothing is stored
 #'   when the cache directory is on a network drive or when the `ps` package,
-#'   which measures free disk space, is not installed.
+#'   which measures free disk space, is not installed. Single-cell data held
+#'   in an HDF5 file or another file-backed array is not stored.
 #'
 #' Called automatically when paradoxR is loaded. Packages loaded later are
 #' sped up as they load. The cache is keyed by the clusterProfiler and GO.db
@@ -328,7 +353,8 @@ gocache_revert <- function(patch) {
 #'   `"clusterProfiler"`, `"DOSE"`, `"GOSemSim"`, `"DESeq2"`, `"sva"`,
 #'   `"miloR"`, `"Seurat"`, `"Signac"`, `"DiffBind"`, `"csaw"`,
 #'   `"GenomicAlignments"`, `"ChIPseeker"`, `"EnrichedHeatmap"`, `"GSVA"`,
-#'   `"stats"` and `"MASS"`.
+#'   `"scuttle"`, `"scrapper"`, `"bluster"`, `"scater"`, `"stats"` and
+#'   `"MASS"`.
 #'   `NULL`, the default, means all of them.
 #' @return `use_speedups()` returns `TRUE` invisibly when at least one function
 #'   of `packages` is replaced, `FALSE` when none is, for example because the
