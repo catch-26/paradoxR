@@ -1,3 +1,7 @@
+# v26.12.7 (2026-12-13)
+
+- `miloR::calcNhoodDistance()` is faster, with identical results: distances within each neighbourhood are computed one column per cell instead of one call per pair of cells, and the reduced dimensions are read once instead of once per neighbourhood. `options(paradoxR.milor = FALSE)` or `reset_speedups("miloR")` keeps the original function.
+
 # v26.12.6 (2026-12-11)
 
 - The faster `DESeq2::DESeq()` and `sva::ComBat_seq()` paths are used on DESeq2 1.54.1 and sva 3.62.1.

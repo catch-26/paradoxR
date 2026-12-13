@@ -103,6 +103,19 @@ kk <- clusterProfiler::enrichKEGG(genes, organism = "hsa")
 | `sva::ComBat_seq()`, no group | 3.57 s | 1.88 s | 1.9x |
 | `sva::ComBat_seq(group = , covar_mod = )`, 3 batches | 9.18 s | 7.62 s | 1.2x |
 
+## Single-cell
+
+**Loading paradoxR makes `miloR::calcNhoodDistance()` faster, with results identical to the original function.** You do not change your code.
+
+- **miloR:** `calcNhoodDistance()` computes the distances within each neighbourhood one column per cell instead of one function call for each pair of cells, and reads the reduced dimensions once instead of once per neighbourhood. Coordinates with missing, infinite or very large values run the original calculation.
+
+**Times** in one R session, original function against paradoxR, median of 5 runs. The results are identical. Setup: Bioconductor 3.24, R 4.6.2, miloR 2.10.0, simulated 30-dimensional reduced dimensions with 12 clusters, `buildGraph(k = 30)` and `makeNhoods(prop = 0.1, refined = TRUE)`.
+
+| Call | Original | paradoxR | Speed-up |
+|---|---|---|---|
+| `miloR::calcNhoodDistance()`, 5,000 cells | 16.15 s | 0.79 s | 20x |
+| `miloR::calcNhoodDistance()`, 20,000 cells | 103.85 s | 4.30 s | 24x |
+
 ## Stored results
 
 **Loading paradoxR stores the results of slow analysis steps, so running a script or rendering a Quarto document again skips them when nothing they depend on has changed.** You do not change your code.
@@ -116,7 +129,7 @@ kk <- clusterProfiler::enrichKEGG(genes, organism = "hsa")
 
 ## Speed-up settings
 
-**Speed-ups apply on load.** `library(paradoxR)` replaces functions in clusterProfiler, DOSE, GOSemSim, DESeq2, sva, Seurat, Signac, DiffBind, csaw, GenomicAlignments, ChIPseeker, EnrichedHeatmap, GSVA, stats and MASS, and packages loaded later are sped up as they load.
+**Speed-ups apply on load.** `library(paradoxR)` replaces functions in clusterProfiler, DOSE, GOSemSim, DESeq2, sva, miloR, Seurat, Signac, DiffBind, csaw, GenomicAlignments, ChIPseeker, EnrichedHeatmap, GSVA, stats and MASS, and packages loaded later are sped up as they load.
 
 **Fallback to the original functions:** paradoxR replaces an upstream function only when the installed code is a version that paradoxR was verified against. For all other versions, the original function runs. When a replacement fails, the original function runs for that call and paradoxR shows one warning.
 
@@ -135,7 +148,7 @@ use_speedups("DESeq2")
 
 | Call | Effect |
 |---|---|
-| `reset_speedups("DESeq2")` | Restores the original functions of one package: `"clusterProfiler"`, `"DOSE"`, `"GOSemSim"`, `"DESeq2"`, `"sva"`, `"Seurat"`, `"Signac"`, `"DiffBind"`, `"csaw"`, `"GenomicAlignments"`, `"ChIPseeker"`, `"EnrichedHeatmap"`, `"GSVA"`, `"stats"` or `"MASS"`. |
+| `reset_speedups("DESeq2")` | Restores the original functions of one package: `"clusterProfiler"`, `"DOSE"`, `"GOSemSim"`, `"DESeq2"`, `"sva"`, `"miloR"`, `"Seurat"`, `"Signac"`, `"DiffBind"`, `"csaw"`, `"GenomicAlignments"`, `"ChIPseeker"`, `"EnrichedHeatmap"`, `"GSVA"`, `"stats"` or `"MASS"`. |
 | `reset_speedups()` | Restores the original functions of all packages. |
 | `use_speedups("DESeq2")`, `use_speedups()` | Applies the speed-ups again, for one package or all packages. |
 | `clear_cache()` | Deletes the GO and KEGG cache and the stored results. |

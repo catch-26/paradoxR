@@ -116,6 +116,14 @@ compat_ports <- list(
   "bioc322-sva-match-quantiles" = list(
     fingerprint = "51b06e595e50acfa16c29e83b0254ac8",
     versions = list(c(sva = "3.58.0"), c(sva = "3.60.0"), c(sva = "3.59.0"), c(sva = "3.62.1"))
+  ),
+  "bioc324-milor-calc-distance" = list(
+    fingerprint = "18c1a1b87896d627a6859061ff56dab6",
+    versions = list(c(miloR = "2.10.0"))
+  ),
+  "bioc324-milor-nhood-distance" = list(
+    fingerprint = "7836ad7280f12f50c6316f5d66e49ab2",
+    versions = list(c(miloR = "2.10.0"))
   )
 )
 

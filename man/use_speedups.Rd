@@ -12,8 +12,9 @@ reset_speedups(packages = NULL)
 \arguments{
 \item{packages}{Names of the packages to speed up or restore, any of
 \code{"clusterProfiler"}, \code{"DOSE"}, \code{"GOSemSim"}, \code{"DESeq2"}, \code{"sva"},
-\code{"Seurat"}, \code{"Signac"}, \code{"DiffBind"}, \code{"csaw"}, \code{"GenomicAlignments"},
-\code{"ChIPseeker"}, \code{"EnrichedHeatmap"}, \code{"GSVA"}, \code{"stats"} and \code{"MASS"}.
+\code{"miloR"}, \code{"Seurat"}, \code{"Signac"}, \code{"DiffBind"}, \code{"csaw"},
+\code{"GenomicAlignments"}, \code{"ChIPseeker"}, \code{"EnrichedHeatmap"}, \code{"GSVA"},
+\code{"stats"} and \code{"MASS"}.
 \code{NULL}, the default, means all of them.}
 }
 \value{
@@ -25,8 +26,8 @@ function.
 }
 \description{
 \code{use_speedups()} replaces functions inside clusterProfiler, DOSE, GOSemSim,
-DESeq2, sva, Seurat, Signac, DiffBind, csaw, GenomicAlignments, ChIPseeker,
-EnrichedHeatmap, GSVA, stats and MASS so that
+DESeq2, sva, miloR, Seurat, Signac, DiffBind, csaw, GenomicAlignments,
+ChIPseeker, EnrichedHeatmap, GSVA, stats and MASS so that
 \code{clusterProfiler::enrichGO()}, \code{clusterProfiler::simplify()} and the
 functions that call them, such as \code{clusterProfiler::compareCluster()},
 reuse earlier work and run faster:
@@ -49,6 +50,11 @@ a gene's value is used only where it provably equals the original;
 \item \code{sva::ComBat_seq()} moves counts to their adjusted quantiles in one
 vectorised \code{stats::pnbinom()} and \code{stats::qnbinom()} call instead of one
 call per gene and sample;
+\item \code{miloR::calcNhoodDistance()} computes the distances within each
+neighbourhood one column per cell with \code{colSums()}, which adds the
+squared differences in the same order and precision as the original
+\code{sum()} per pair of cells, and reads the reduced dimensions of the Milo
+object once instead of once per neighbourhood;
 \item every KEGG table that \code{enrichKEGG()}, \code{gseKEGG()}, \code{enrichMKEGG()} and
 \code{gseMKEGG()} download from the KEGG REST API is kept on disk per species,
 KEGG database and key type, so switching species or key type, or starting
@@ -86,7 +92,7 @@ sped up as they load. The cache is keyed by the clusterProfiler and GO.db
 versions and the OrgDb database file, so updating any of them starts a
 fresh cache. Every cached item that has not been used for 7 days is
 deleted automatically; see \code{\link[=clear_cache]{clear_cache()}}. The \code{simplify()}, similarity,
-DESeq2 and sva replacements apply only to the package versions they were
+DESeq2, sva and miloR replacements apply only to the package versions they were
 checked against; other versions keep their own code.
 
 \code{reset_speedups()} restores the original functions, for example to compare
@@ -97,8 +103,8 @@ until \code{use_speedups()} is called for it. \code{\link[=clear_cache]{clear_ca
 
 To keep the original functions from the start of a session, set
 \code{options(paradoxR.speedups = FALSE)} (all packages),
-\code{options(paradoxR.deseq2 = FALSE)} or \code{options(paradoxR.sva = FALSE)}
-before loading paradoxR.
+\code{options(paradoxR.deseq2 = FALSE)}, \code{options(paradoxR.sva = FALSE)} or
+\code{options(paradoxR.milor = FALSE)} before loading paradoxR.
 }
 \examples{
 use_speedups()

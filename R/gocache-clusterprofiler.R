@@ -50,6 +50,8 @@ gocache_patches <- function() {
     list(pkg = "DESeq2", name = "trimmedCellVariance", make = speedup_make_trimmed, port = "bioc322-deseq2-trimmed-cell", option = "paradoxR.deseq2"),
     list(pkg = "DESeq2", name = "trimmedVariance", make = speedup_make_trimmed, port = "bioc322-deseq2-trimmed", option = "paradoxR.deseq2"),
     list(pkg = "sva", name = "match_quantiles", make = speedup_make_match_quantiles, port = "bioc322-sva-match-quantiles", option = "paradoxR.sva"),
+    list(pkg = "miloR", name = ".calc_distance", make = speedup_make_calc_distance, port = "bioc324-milor-calc-distance", fallback = FALSE, option = "paradoxR.milor"),
+    list(pkg = "miloR", name = "calcNhoodDistance", make = speedup_make_calc_nhood_distance, exported = TRUE, port = "bioc324-milor-nhood-distance", option = "paradoxR.milor"),
     list(pkg = "Seurat", name = "FindAllMarkers", make = resultcache_make("seurat-findallmarkers"), exported = TRUE, option = "paradoxR.result_cache"),
     list(pkg = "DiffBind", name = "dba.count", make = resultcache_make("diffbind-dba-count"), exported = TRUE, option = "paradoxR.result_cache"),
     list(pkg = "Seurat", name = "RunPCA.default", make = resultcache_make("seurat-runpca"), s3 = TRUE, fallback = FALSE, option = "paradoxR.result_cache"),
@@ -142,6 +144,8 @@ gocache_s4_patched <- function(pkg, name) {
     identical(get(gocache_s4_signature(name), envir = tables[[1L]])@.Data, replacement)
 }
 
+# Dispatch also caches the method under each class that inherited it (a
+# dgCMatrix reaching the "ANY" method, say); those copies are replaced too.
 gocache_s4_set <- function(pkg, name, fun) {
   signature <- gocache_s4_signature(name)
   for (table in gocache_s4_tables(pkg, name)) {
@@ -243,8 +247,8 @@ gocache_revert <- function(patch) {
 #' Apply or remove paradoxR's speed-ups
 #'
 #' `use_speedups()` replaces functions inside clusterProfiler, DOSE, GOSemSim,
-#' DESeq2, sva, Seurat, Signac, DiffBind, csaw, GenomicAlignments, ChIPseeker,
-#' EnrichedHeatmap, GSVA, stats and MASS so that
+#' DESeq2, sva, miloR, Seurat, Signac, DiffBind, csaw, GenomicAlignments,
+#' ChIPseeker, EnrichedHeatmap, GSVA, stats and MASS so that
 #' `clusterProfiler::enrichGO()`, `clusterProfiler::simplify()` and the
 #' functions that call them, such as `clusterProfiler::compareCluster()`,
 #' reuse earlier work and run faster:
@@ -265,6 +269,11 @@ gocache_revert <- function(patch) {
 #' * `sva::ComBat_seq()` moves counts to their adjusted quantiles in one
 #'   vectorised `stats::pnbinom()` and `stats::qnbinom()` call instead of one
 #'   call per gene and sample;
+#' * `miloR::calcNhoodDistance()` computes the distances within each
+#'   neighbourhood one column per cell with `colSums()`, which adds the
+#'   squared differences in the same order and precision as the original
+#'   `sum()` per pair of cells, and reads the reduced dimensions of the Milo
+#'   object once instead of once per neighbourhood;
 #' * every KEGG table that `enrichKEGG()`, `gseKEGG()`, `enrichMKEGG()` and
 #'   `gseMKEGG()` download from the KEGG REST API is kept on disk per species,
 #'   KEGG database and key type, so switching species or key type, or starting
@@ -301,7 +310,7 @@ gocache_revert <- function(patch) {
 #' versions and the OrgDb database file, so updating any of them starts a
 #' fresh cache. Every cached item that has not been used for 7 days is
 #' deleted automatically; see [clear_cache()]. The `simplify()`, similarity,
-#' DESeq2 and sva replacements apply only to the package versions they were
+#' DESeq2, sva and miloR replacements apply only to the package versions they were
 #' checked against; other versions keep their own code.
 #'
 #' `reset_speedups()` restores the original functions, for example to compare
@@ -312,13 +321,14 @@ gocache_revert <- function(patch) {
 #'
 #' To keep the original functions from the start of a session, set
 #' `options(paradoxR.speedups = FALSE)` (all packages),
-#' `options(paradoxR.deseq2 = FALSE)` or `options(paradoxR.sva = FALSE)`
-#' before loading paradoxR.
+#' `options(paradoxR.deseq2 = FALSE)`, `options(paradoxR.sva = FALSE)` or
+#' `options(paradoxR.milor = FALSE)` before loading paradoxR.
 #'
 #' @param packages Names of the packages to speed up or restore, any of
 #'   `"clusterProfiler"`, `"DOSE"`, `"GOSemSim"`, `"DESeq2"`, `"sva"`,
-#'   `"Seurat"`, `"Signac"`, `"DiffBind"`, `"csaw"`, `"GenomicAlignments"`,
-#'   `"ChIPseeker"`, `"EnrichedHeatmap"`, `"GSVA"`, `"stats"` and `"MASS"`.
+#'   `"miloR"`, `"Seurat"`, `"Signac"`, `"DiffBind"`, `"csaw"`,
+#'   `"GenomicAlignments"`, `"ChIPseeker"`, `"EnrichedHeatmap"`, `"GSVA"`,
+#'   `"stats"` and `"MASS"`.
 #'   `NULL`, the default, means all of them.
 #' @return `use_speedups()` returns `TRUE` invisibly when at least one function
 #'   of `packages` is replaced, `FALSE` when none is, for example because the
