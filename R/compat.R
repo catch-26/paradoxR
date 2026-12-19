@@ -149,9 +149,9 @@ compat_results <- list(
   "chipseeker-gettagmatrix" = c("1.46.1", "1.48.1", "1.50.0"),
   "enrichedheatmap-normalizetomatrix" = c("1.40.1", "1.42.0", "1.44.0"),
   "signac-featurematrix" = c("1.17.0", "1.17.1"),
-  "gsva-gsva" = c("2.4.9", "2.6.15", "3.0.2", "3.0.5"),
+  "gsva-gsva" = c("2.4.9", "2.6.15", "3.0.2", "3.0.5", "3.0.10"),
   "sva-combatseq" = c("3.58.0", "3.60.0", "3.59.0", "3.62.1"),
-  "deseq2-lfcshrink" = c("1.50.2", "1.52.0", "1.54.0", "1.54.1"),
+  "deseq2-lfcshrink" = c("1.50.2", "1.52.0", "1.54.0", "1.54.1", "1.54.2"),
   "stats-hclust" = c("4.5.3", "4.6.1", "4.6.2"),
   "mass-kde2d" = "7.3.66",
   "scuttle-pooledsizefactors" = "1.24.0",
@@ -161,8 +161,8 @@ compat_results <- list(
   "scrapper-runtsne" = "1.8.0",
   "scrapper-correctmnn" = "1.8.0",
   "scrapper-scoremarkers" = "1.8.0",
-  "bluster-clusterrows-snn" = "1.24.0",
-  "bluster-clusterrows-knn" = "1.24.0",
+  "bluster-clusterrows-snn" = c("1.24.0", "1.24.1"),
+  "bluster-clusterrows-knn" = c("1.24.0", "1.24.1"),
   "scater-calculatepca" = "1.42.0",
   "scater-calculatepca-any" = "1.42.0"
 )

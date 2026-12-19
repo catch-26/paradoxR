@@ -1,3 +1,7 @@
+# v26.12.9 (2026-12-19)
+
+- Stored results are reused on GSVA 3.0.10, DESeq2 1.54.2 (`lfcShrink()`) and bluster 1.24.1 (`clusterRows()`).
+
 # v26.12.8 (2026-12-13)
 
 - Stored results: single-cell steps of Bioconductor workflows are stored and reused when a script or document runs again: pooled size factors from `scuttle::pooledSizeFactors()`, `scuttle::computePooledFactors()` and `scran::computeSumFactors()`; `scrapper::runPca()`, `runUmap()`, `runTsne()`, `correctMnn()` and `scoreMarkers()`; graph-based clustering with `bluster::clusterRows()` and `scran::clusterCells()` (walktrap or fast greedy); and exact PCA with `scater::runPCA()` and `calculatePCA()` (`BSPARAM = BiocSingular::ExactParam()`). Changes to other parts of a SingleCellExperiment do not count as a change. Data held in an HDF5 file or another file-backed array is not stored.
