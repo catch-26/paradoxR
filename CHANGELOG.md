@@ -1,3 +1,7 @@
+# v26.12.10 (2026-12-26)
+
+- The faster `DESeq2::DESeq()` path is used on DESeq2 1.54.2.
+
 # v26.12.9 (2026-12-19)
 
 - Stored results are reused on GSVA 3.0.10, DESeq2 1.54.2 (`lfcShrink()`) and bluster 1.24.1 (`clusterRows()`).
