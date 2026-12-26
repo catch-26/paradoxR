@@ -1,12 +1,7 @@
-milor_original <- function() {
-  fun <- get(".calc_distance", envir = asNamespace("miloR"))
-  if (gocache_is_replacement(fun)) attr(fun, "paradoxR_original") else fun
-}
-
 skip_unless_milor_port <- function() {
   skip_if_no_bioc("miloR")
   testthat::skip_if_not(
-    compat_port_applies("bioc324-milor-calc-distance", milor_original()),
+    compat_port_applies("bioc324-milor-calc-distance", upstream_function("miloR", ".calc_distance")),
     "port not verified for this miloR version"
   )
 }
@@ -27,7 +22,7 @@ expect_strictly_identical <- function(object, expected, ...) {
 
 test_that(".calc_distance() gives identical sparse matrices on eligible input", {
   skip_unless_milor_port()
-  original <- milor_original()
+  original <- upstream_function("miloR", ".calc_distance")
   fast <- speedup_make_calc_distance(original)
   cases <- list(
     milor_points(2, 1, 1),
@@ -45,7 +40,7 @@ test_that(".calc_distance() gives identical sparse matrices on eligible input", 
 
 test_that("ties, duplicates, zeros and extreme values stay identical", {
   skip_unless_milor_port()
-  original <- milor_original()
+  original <- upstream_function("miloR", ".calc_distance")
   fast <- speedup_make_calc_distance(original)
   x <- milor_points(60, 8, 6)
   x[2, ] <- x[1, ]
@@ -68,7 +63,7 @@ test_that("ties, duplicates, zeros and extreme values stay identical", {
 
 test_that("randomised inputs stay identical", {
   skip_unless_milor_port()
-  original <- milor_original()
+  original <- upstream_function("miloR", ".calc_distance")
   fast <- speedup_make_calc_distance(original)
   for (seed in 1:40) {
     set.seed(seed)
@@ -82,7 +77,7 @@ test_that("randomised inputs stay identical", {
 
 test_that("inputs outside the replacement go to the original", {
   skip_unless_milor_port()
-  original <- milor_original()
+  original <- upstream_function("miloR", ".calc_distance")
   fast <- speedup_make_calc_distance(original)
   x <- milor_points(20, 4, 9)
   outcome <- function(f, input) {
@@ -104,7 +99,7 @@ test_that("inputs outside the replacement go to the original", {
 
 test_that("the input is not modified", {
   skip_unless_milor_port()
-  fast <- speedup_make_calc_distance(milor_original())
+  fast <- speedup_make_calc_distance(upstream_function("miloR", ".calc_distance"))
   x <- milor_points(30, 6, 10)
   copy <- x + 0
   fast(x)

@@ -1,14 +1,9 @@
-patched_original <- function(pkg, name) {
-  fun <- get(name, envir = asNamespace(pkg))
-  if (gocache_is_replacement(fun)) attr(fun, "paradoxR_original") else fun
-}
-
 skip_unless_rnaseq_ports <- function() {
   skip_if_no_bioc("DESeq2")
   skip_if_no_bioc("sva")
   testthat::skip_if_not(
-    compat_port_applies("bioc322-deseq2-trimmed-cell", patched_original("DESeq2", "trimmedCellVariance")) &&
-      compat_port_applies("bioc322-sva-match-quantiles", patched_original("sva", "match_quantiles")),
+    compat_port_applies("bioc322-deseq2-trimmed-cell", upstream_function("DESeq2", "trimmedCellVariance")) &&
+      compat_port_applies("bioc322-sva-match-quantiles", upstream_function("sva", "match_quantiles")),
     "ports not verified for these DESeq2 and sva versions"
   )
 }
@@ -104,4 +99,12 @@ test_that("an S4 method can be replaced and restored", {
   expect_identical(GSVA::gsva(param), "replaced")
   gocache_revert(patch)
   expect_false(gocache_patched("GSVA", "gsva,gsvaParam"))
+})
+
+test_that("a function that the installed package does not have is left alone", {
+  patch <- list(pkg = "stats", name = "no_such_function", make = function(original) stop("not called"))
+  expect_null(upstream_function("stats", "no_such_function"))
+  expect_false(compat_port_applies("bioc322-deseq2-trimmed-cell", NULL))
+  expect_false(gocache_apply(patch))
+  expect_false(exists("no_such_function", envir = asNamespace("stats"), inherits = FALSE))
 })

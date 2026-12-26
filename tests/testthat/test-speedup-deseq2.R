@@ -1,13 +1,8 @@
-deseq2_original <- function(name) {
-  fun <- get(name, envir = asNamespace("DESeq2"))
-  if (gocache_is_replacement(fun)) attr(fun, "paradoxR_original") else fun
-}
-
 skip_unless_deseq2_port <- function() {
   skip_if_no_bioc("DESeq2")
   testthat::skip_if_not(
-    compat_port_applies("bioc322-deseq2-trimmed-cell", deseq2_original("trimmedCellVariance")) &&
-      compat_port_applies("bioc322-deseq2-trimmed", deseq2_original("trimmedVariance")),
+    compat_port_applies("bioc322-deseq2-trimmed-cell", upstream_function("DESeq2", "trimmedCellVariance")) &&
+      compat_port_applies("bioc322-deseq2-trimmed", upstream_function("DESeq2", "trimmedVariance")),
     "port not verified for this DESeq2 version"
   )
 }
@@ -128,7 +123,7 @@ test_that("most rows of count-like data take the fast path", {
 test_that("the swap rewrites only apply(x, 1, mean, trim = ) calls", {
   skip_unless_deseq2_port()
   for (name in c("trimmedCellVariance", "trimmedVariance")) {
-    original <- deseq2_original(name)
+    original <- upstream_function("DESeq2", name)
     fast <- speedup_make_trimmed(original)
     text <- paste(deparse(body(fast)), collapse = "\n")
     expect_false(grepl("apply\\([^)]*mean", text), info = name)
@@ -147,13 +142,13 @@ test_that("trimmedCellVariance() and trimmedVariance() give identical results", 
     rep(1:2, each = 12),
     c(rep(1, 3), rep(2, 4), rep(3, 5), rep(4, 12))
   )
-  original_cell <- deseq2_original("trimmedCellVariance")
+  original_cell <- upstream_function("DESeq2", "trimmedCellVariance")
   fast_cell <- speedup_make_trimmed(original_cell)
   for (cells in cell_sets) {
     cells <- factor(cells)
     expect_identical(fast_cell(cnts, cells), original_cell(cnts, cells))
   }
-  original_all <- deseq2_original("trimmedVariance")
+  original_all <- upstream_function("DESeq2", "trimmedVariance")
   fast_all <- speedup_make_trimmed(original_all)
   for (n in c(3, 8, 24)) {
     expect_identical(fast_all(cnts[, seq_len(n)]), original_all(cnts[, seq_len(n)]))
@@ -172,7 +167,7 @@ test_that("DESeq() returns identical objects with the replacement", {
   ns <- asNamespace("DESeq2")
   run <- function(fast) {
     for (name in c("trimmedCellVariance", "trimmedVariance")) {
-      original <- deseq2_original(name)
+      original <- upstream_function("DESeq2", name)
       gocache_replace(ns, name, if (fast) speedup_make_trimmed(original) else original)
     }
     lapply(designs, function(d) {

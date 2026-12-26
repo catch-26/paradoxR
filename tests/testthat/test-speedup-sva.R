@@ -1,12 +1,7 @@
-sva_original <- function() {
-  fun <- get("match_quantiles", envir = asNamespace("sva"))
-  if (gocache_is_replacement(fun)) attr(fun, "paradoxR_original") else fun
-}
-
 skip_unless_sva_port <- function() {
   skip_if_no_bioc("sva")
   testthat::skip_if_not(
-    compat_port_applies("bioc322-sva-match-quantiles", sva_original()),
+    compat_port_applies("bioc322-sva-match-quantiles", upstream_function("sva", "match_quantiles")),
     "port not verified for this sva version"
   )
 }
@@ -27,7 +22,7 @@ mq_inputs <- function(nr, nc, seed, integer = TRUE) {
 
 test_that("match_quantiles() gives identical counts", {
   skip_unless_sva_port()
-  original <- sva_original()
+  original <- upstream_function("sva", "match_quantiles")
   fast <- speedup_make_match_quantiles(original)
   for (case in list(list(400, 6, 1, TRUE), list(300, 3, 2, FALSE), list(1, 4, 3, TRUE), list(250, 1, 4, TRUE))) {
     args <- do.call(mq_inputs, case)
@@ -37,7 +32,7 @@ test_that("match_quantiles() gives identical counts", {
 
 test_that("the result type follows the original when no count moves", {
   skip_unless_sva_port()
-  original <- sva_original()
+  original <- upstream_function("sva", "match_quantiles")
   fast <- speedup_make_match_quantiles(original)
   args <- mq_inputs(50, 4, 5)
   args$counts_sub[] <- sample(0:1, length(args$counts_sub), TRUE)
@@ -51,7 +46,7 @@ test_that("the result type follows the original when no count moves", {
 
 test_that("zero dispersion gives the Poisson limit like the original", {
   skip_unless_sva_port()
-  original <- sva_original()
+  original <- upstream_function("sva", "match_quantiles")
   fast <- speedup_make_match_quantiles(original)
   args <- mq_inputs(40, 4, 6)
   args$old_phi[1:10] <- 0
@@ -61,7 +56,7 @@ test_that("zero dispersion gives the Poisson limit like the original", {
 
 test_that("inputs the original rejects go to the original", {
   skip_unless_sva_port()
-  original <- sva_original()
+  original <- upstream_function("sva", "match_quantiles")
   fast <- speedup_make_match_quantiles(original)
   args <- mq_inputs(20, 4, 7)
   na_args <- args
@@ -115,7 +110,7 @@ test_that("ComBat_seq() returns identical counts with the replacement", {
       )
     })
   }
-  original <- sva_original()
+  original <- upstream_function("sva", "match_quantiles")
   expect_identical(run(speedup_make_match_quantiles(original)), run(original))
 })
 
