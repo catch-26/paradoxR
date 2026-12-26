@@ -563,12 +563,14 @@ test_that("package counters a stock call advances advance the same on a hit", {
 test_that("the future counter is read and advanced", {
   skip_if_not_installed("future")
   loadNamespace("future")
+  env <- get0(".package", envir = asNamespace("future"), inherits = FALSE)
+  skip_if_not(is.environment(env), "this future has no session counter")
   counter <- resultcache_counters()[["future-counter"]]
   before <- counter$read()
   expect_type(before, "integer")
   counter$add(2L)
   expect_identical(counter$read(), before + 2L)
-  assign("futureCounter", before, envir = get(".package", envir = asNamespace("future")))
+  assign("futureCounter", before, envir = env)
 })
 
 test_that("entries a stock call adds to a package registry are added again on a hit", {
@@ -591,6 +593,8 @@ test_that("entries a stock call adds to a package registry are added again on a 
 })
 
 test_that("a message shown once per session is recorded on a hit", {
+  env <- get0("message_freq_env", envir = asNamespace("rlang"), inherits = FALSE)
+  skip_if_not(is.environment(env), "this rlang keeps no record of messages shown once")
   local_result_cache()
   id <- paste0("paradoxR-test-", rlang::hash(Sys.time()))
   toy <- local_cached_function(function(x) {
@@ -598,7 +602,6 @@ test_that("a message shown once per session is recorded on a hit", {
     x
   })
   expect_message(toy(1), "only once")
-  env <- get("message_freq_env", envir = asNamespace("rlang"))
   rm(list = id, envir = env)
   expect_message(toy(1), "only once")
   expect_true(exists(id, envir = env, inherits = FALSE))

@@ -70,7 +70,7 @@ test_that("reset_speedups() without packages restores every package until use_sp
 })
 
 test_that("reset_speedups(\"clusterProfiler\") keeps the GOSemSim replacements", {
-  skip_if_no_bioc("clusterProfiler")
+  skip_if_no_upstream_function("clusterProfiler", "get_GO_data")
   skip_if_no_bioc("GOSemSim")
   loadNamespace("clusterProfiler")
   local_all_speedups()

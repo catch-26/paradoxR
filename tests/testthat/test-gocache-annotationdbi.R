@@ -26,10 +26,7 @@ test_that("other lookups fall back to mapIds()", {
 test_that("get_GO_data() builds the same GO data with the SQL lookup", {
   skip_if_no_bioc("clusterProfiler")
   skip_if_no_bioc("org.Hs.eg.db")
-  original <- get("get_GO_data", envir = asNamespace("clusterProfiler"))
-  if (gocache_is_replacement(original)) {
-    original <- gocache_original("clusterProfiler", "get_GO_data")
-  }
+  original <- upstream_function("clusterProfiler", "get_GO_data")
   testthat::skip_if_not(
     compat_port_applies("bioc322-getgodata-sql", original) || compat_port_applies("bioc323-getgodata-sql", original) ||
     compat_port_applies("bioc324-getgodata-sql", original),
@@ -50,10 +47,7 @@ test_that("get_GO_data() builds the same GO data with the SQL lookup", {
 test_that("information content matches GOSemSim", {
   skip_if_no_bioc("GOSemSim")
   skip_if_no_bioc("org.Hs.eg.db")
-  original <- get("computeIC", envir = asNamespace("GOSemSim"))
-  if (gocache_is_replacement(original)) {
-    original <- gocache_original("GOSemSim", "computeIC")
-  }
+  original <- upstream_function("GOSemSim", "computeIC")
   ports <- c("bioc322-computeic", "bioc324-computeic")
   applies <- vapply(ports, compat_port_applies, logical(1), fun = original)
   testthat::skip_if_not(any(applies), "port not verified for these versions")

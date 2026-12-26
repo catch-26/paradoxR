@@ -20,7 +20,7 @@ test_that("the in-memory store keeps the most recently used GO data", {
 })
 
 test_that("enrichGO() returns the same result with and without the cache", {
-  skip_if_no_bioc("clusterProfiler")
+  skip_if_no_upstream_function("clusterProfiler", "get_GO_data")
   skip_if_no_bioc("org.Hs.eg.db")
   dir <- tempfile("gocache")
   old <- options(paradoxR.cache_dir = dir)
@@ -106,7 +106,7 @@ test_that("KEGG tables are cached per release and reused offline", {
 })
 
 test_that("cached GO data stays separate per ontology across calls", {
-  skip_if_no_bioc("clusterProfiler")
+  skip_if_no_upstream_function("clusterProfiler", "get_GO_data")
   skip_if_no_bioc("org.Hs.eg.db")
   dir <- tempfile("gocache")
   old <- options(paradoxR.cache_dir = dir)
@@ -155,11 +155,11 @@ test_that("a failing replacement falls back to the original function", {
 })
 
 test_that("replacements left by an earlier paradoxR load can be reverted and re-applied", {
-  skip_if_no_bioc("clusterProfiler")
+  skip_if_no_upstream_function("clusterProfiler", "get_GO_data")
   loadNamespace("clusterProfiler")
   on.exit(use_speedups(), add = TRUE)
   reset_speedups()
-  stock <- get("get_GO_data", envir = asNamespace("clusterProfiler"))
+  stock <- upstream_function("clusterProfiler", "get_GO_data")
   use_speedups()
   expect_true(gocache_patched())
   gocache$original <- NULL

@@ -12,3 +12,8 @@ upstream_function <- function(pkg, name) {
   fun <- get0(name, envir = asNamespace(pkg), mode = "function", inherits = FALSE)
   if (gocache_is_replacement(fun)) attr(fun, "paradoxR_original") else fun
 }
+
+skip_if_no_upstream_function <- function(pkg, name) {
+  skip_if_no_bioc(pkg)
+  testthat::skip_if(is.null(upstream_function(pkg, name)), paste0("this ", pkg, " has no ", name, "()"))
+}
