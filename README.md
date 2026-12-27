@@ -58,12 +58,12 @@ reset_ggplot2_palette()
 - **Information content:** `GOSemSim::godata()` calculates information content in one vectorised step.
 - **KEGG download cache:** `clusterProfiler::enrichKEGG()`, `clusterProfiler::gseKEGG()`, `clusterProfiler::enrichMKEGG()` and `clusterProfiler::gseMKEGG()` download each KEGG table one time and keep it on disk for all species, key types and sessions. paradoxR compares the cache with the KEGG release dates at most one time each hour and downloads again when KEGG changes. When KEGG is not available, paradoxR uses the cached tables.
 
-**First-call times** in a new R session with an empty cache, original function against paradoxR. The results are identical. Median of 3 runs. Setup: Bioconductor 3.24, R 4.6.2, clusterProfiler 4.22.0, GOSemSim 2.40.0, org.Hs.eg.db, 320 Entrez IDs, 934 BP terms in the `enrichGO()` result. Mouse row: org.Mm.eg.db, 399 Ensembl IDs, 1,483 BP terms.
+**First-call times** in a new R session with an empty cache, original function against paradoxR. The results are identical. Median of 3 runs. Setup: Bioconductor 3.24, R 4.6.2, clusterProfiler 4.22.0, GOSemSim 2.40.0, org.Hs.eg.db, 320 Entrez IDs, 934 BP terms in the `enrichGO()` result. Mouse row: org.Mm.eg.db, 399 Ensembl IDs, 1,483 BP terms. `ont = "ALL"` row: clusterProfiler 4.22.1, median of 5 runs.
 
 | Call | Original | paradoxR | Speed-up |
 |---|---|---|---|
 | `clusterProfiler::enrichGO(ont = "MF")` | 24.11 s | 9.12 s | 2.6x |
-| `clusterProfiler::enrichGO(ont = "ALL")` | 5.34 s | 2.40 s | 2.2x |
+| `clusterProfiler::enrichGO(ont = "ALL")` | 23.86 s | 10.15 s | 2.3x |
 | `clusterProfiler::enrichGO(ont = "BP", keyType = "ENSEMBL", readable = TRUE)`, org.Mm.eg.db | 30.44 s | 12.20 s | 2.5x |
 | `clusterProfiler::simplify()` | 46.59 s | 4.78 s | 9.7x |
 | `GOSemSim::mgoSim(measure = "Wang")` | 13.14 s | 3.01 s | 4.4x |
@@ -109,12 +109,12 @@ kk <- clusterProfiler::enrichKEGG(genes, organism = "hsa")
 
 - **miloR:** `calcNhoodDistance()` computes the distances within each neighbourhood one column per cell instead of one function call for each pair of cells, and reads the reduced dimensions once instead of once per neighbourhood. Coordinates with missing, infinite or very large values run the original calculation.
 
-**Times** in one R session, original function against paradoxR, median of 5 runs. The results are identical. Setup: Bioconductor 3.24, R 4.6.2, miloR 2.10.0, simulated 30-dimensional reduced dimensions with 12 clusters, `buildGraph(k = 30)` and `makeNhoods(prop = 0.1, refined = TRUE)`.
+**Times** of one call for each size, original function against paradoxR, median of 5 runs, each in a new R session. The results are identical. Setup: Bioconductor 3.24, R 4.6.2, miloR 2.10.0, simulated 30-dimensional reduced dimensions with 12 clusters, `buildGraph(k = 30)` and `makeNhoods(prop = 0.1, refined = TRUE)`.
 
 | Call | Original | paradoxR | Speed-up |
 |---|---|---|---|
-| `miloR::calcNhoodDistance()`, 5,000 cells | 16.15 s | 0.79 s | 20x |
-| `miloR::calcNhoodDistance()`, 20,000 cells | 103.85 s | 4.30 s | 24x |
+| `miloR::calcNhoodDistance()`, 5,000 cells | 16.87 s | 1.31 s | 13x |
+| `miloR::calcNhoodDistance()`, 20,000 cells | 110.16 s | 8.03 s | 14x |
 
 ## Stored results
 
