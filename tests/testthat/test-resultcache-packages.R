@@ -290,12 +290,57 @@ test_that("DESeq2::lfcShrink() returns the original estimates across DESeq() run
   use_speedups("DESeq2")
   withr::local_seed(1)
   data <- DESeq2::makeExampleDESeqDataSet(n = 500, m = 6)
-  dds <- DESeq2::DESeq(data, quiet = TRUE)
-  shrink <- function(object) suppressMessages(DESeq2::lfcShrink(object, coef = 2, type = "normal"))
-  expect_cached("DESeq2", shrink(dds), identity)
-  again <- DESeq2::DESeq(data, quiet = TRUE)
-  expect_identical(shrink(again), stock("DESeq2", shrink(again)))
-  expect_length(stored_results(), 1L)
+  shrink <- function(object) suppressMessages(DESeq2::lfcShrink(object, coef = 2, type = "normal", lfcThreshold = 0.5))
+  for (fit in c("parametric", "local", "mean")) {
+    run <- function() suppressMessages(DESeq2::DESeq(data, fitType = fit, quiet = TRUE))
+    dds <- run()
+    stored <- length(stored_results())
+    expect_cached("DESeq2", shrink(dds), identity)
+    again <- run()
+    expect_identical(shrink(again), stock("DESeq2", shrink(again)))
+    expect_length(stored_results(), stored + 1L)
+  }
+})
+
+test_that("DESeq2::lfcShrink() is keyed by the fitted dispersion function", {
+  skip_if_no_bioc("DESeq2")
+  loadNamespace("DESeq2")
+  withr::local_seed(1)
+  data <- DESeq2::makeExampleDESeqDataSet(n = 500, m = 6)
+  key <- function(object) rlang::hash(resultcache_stable(resultcache_lfcshrink_inputs(list(dds = object))))
+  with_function <- function(object, change) {
+    fun <- object@dispersionFunction
+    environment(fun) <- list2env(as.list(environment(fun)), parent = parent.env(environment(fun)))
+    object@dispersionFunction <- change(fun)
+    object
+  }
+  changes <- list(
+    parametric = function(fun) {
+      environment(fun)$coefs <- environment(fun)$coefs * 2
+      fun
+    },
+    local = function(fun) {
+      environment(fun)$fit$eva$coef <- environment(fun)$fit$eva$coef * 2
+      fun
+    },
+    mean = function(fun) {
+      environment(fun)$meanDisp <- environment(fun)$meanDisp * 2
+      fun
+    }
+  )
+  for (fit in names(changes)) {
+    run <- function() suppressMessages(DESeq2::DESeq(data, fitType = fit, quiet = TRUE))
+    dds <- run()
+    expect_identical(key(run()), key(dds), label = fit)
+    expect_identical(key(with_function(dds, identity)), key(dds), label = fit)
+    expect_false(identical(key(with_function(dds, changes[[fit]])), key(dds)), label = fit)
+  }
+  outside <- with_function(dds, function(fun) {
+    fun <- function(means) 1
+    environment(fun) <- globalenv()
+    fun
+  })
+  expect_error(key(outside), "outside a package")
 })
 
 test_that("stats::hclust() keeps the caller's call and skips small inputs", {

@@ -212,6 +212,126 @@ resultcache_stable <- function(x) {
   x
 }
 
+# Keys a function created inside a call of a package function, such as the
+# fitted dispersion trend of a DESeqDataSet, by its code, its attributes and
+# the value of every name its code can look up between its own environment and
+# the package namespace. The namespace itself is keyed by package and version.
+# An environment among those values, such as the one a locfit() fit keeps, is
+# keyed by everything it holds. `seen` lists the functions and environments
+# already covered, so that one that contains itself is keyed once.
+# Anything that could read more than that, or that differs between sessions
+# (pointers, S4 objects, functions and environments from outside a package,
+# code that looks up names while it runs), is an error, so the call is not
+# stored.
+resultcache_closure <- function(fun, seen = new.env(parent = emptyenv())) {
+  if (is.primitive(fun) || isNamespace(environment(fun))) {
+    return(resultcache_stable(fun))
+  }
+  fun <- utils::removeSource(fun)
+  before <- resultcache_seen(fun, seen)
+  if (!is.null(before)) {
+    return(before)
+  }
+  used <- setdiff(c(resultcache_symbols(formals(fun)), resultcache_symbols(body(fun))), "")
+  if (any(used %in% resultcache_dynamic_lookups)) {
+    stop("function looks up names while it runs")
+  }
+  values <- list()
+  env <- environment(fun)
+  left <- setdiff(used, names(formals(fun)))
+  while (!isNamespace(env)) {
+    resultcache_check_env(env)
+    found <- sort(left[vapply(left, exists, logical(1), envir = env, inherits = FALSE)], method = "radix")
+    values[found] <- lapply(found, function(name) list(resultcache_closure_value(get(name, envir = env), seen)))
+    left <- setdiff(left, found)
+    env <- parent.env(env)
+  }
+  list(
+    fun = list(formals(fun), body(fun)),
+    values = values,
+    attributes = lapply(attributes(fun), resultcache_closure_value, seen = seen),
+    package = resultcache_namespace_id(env)
+  )
+}
+
+resultcache_check_env <- function(env) {
+  if (identical(env, globalenv()) || identical(env, emptyenv())) {
+    stop("value from outside a package")
+  }
+}
+
+resultcache_namespace_id <- function(env) {
+  pkg <- unname(getNamespaceName(env))
+  list(package = pkg, version = compat_installed_version(pkg))
+}
+
+# NULL the first time `x` is seen, afterwards its position in the order seen.
+resultcache_seen <- function(x, seen) {
+  for (i in seq_along(seen$items)) {
+    if (identical(seen$items[[i]], x)) {
+      return(list(seen = i))
+    }
+  }
+  seen$items <- c(seen$items, list(x))
+  NULL
+}
+
+resultcache_dynamic_lookups <- c(
+  "get", "get0", "mget", "exists", "eval", "evalq", "eval.parent", "do.call", "match.fun", "environment",
+  "parent.frame", "parent.env", "as.environment", "globalenv", "sys.function", "sys.call", "sys.frame", "assign", "<<-"
+)
+
+resultcache_symbols <- function(expr) {
+  if (missing(expr)) {
+    return(character())
+  }
+  if (is.symbol(expr)) {
+    return(as.character(expr))
+  }
+  if (is.call(expr) || is.pairlist(expr)) {
+    return(unlist(lapply(as.list(expr), resultcache_symbols), use.names = FALSE))
+  }
+  character()
+}
+
+resultcache_closure_value <- function(x, seen = new.env(parent = emptyenv())) {
+  if (is.function(x)) {
+    return(resultcache_closure(x, seen))
+  }
+  if (is.environment(x)) {
+    return(resultcache_closure_env(x, seen))
+  }
+  if (isS4(x) || typeof(x) %in% c("externalptr", "weakref")) {
+    stop("value that differs between sessions")
+  }
+  if (inherits(x, "formula")) {
+    return(resultcache_stable(x))
+  }
+  if (!is.list(x)) {
+    return(x)
+  }
+  list(
+    values = lapply(unname(unclass(x)), resultcache_closure_value, seen = seen),
+    attributes = lapply(attributes(x), resultcache_closure_value, seen = seen)
+  )
+}
+
+resultcache_closure_env <- function(env, seen) {
+  if (isNamespace(env)) {
+    return(resultcache_namespace_id(env))
+  }
+  resultcache_check_env(env)
+  before <- resultcache_seen(env, seen)
+  if (!is.null(before)) {
+    return(before)
+  }
+  names <- sort(ls(env, all.names = TRUE, sorted = FALSE), method = "radix")
+  list(
+    values = lapply(stats::setNames(names, names), function(name) resultcache_closure_value(get(name, envir = env), seen)),
+    parent = resultcache_closure_env(parent.env(env), seen)
+  )
+}
+
 resultcache_platform <- function() {
   list(
     version = R.version$version.string,

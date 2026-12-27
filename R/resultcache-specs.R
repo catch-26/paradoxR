@@ -272,9 +272,9 @@ resultcache_exact_pca_bypass <- function(args) {
   !methods::is(param, "ExactParam") || !resultcache_in_memory(args$x) || !resultcache_in_memory(args$subset_row)
 }
 
-# lfcShrink() never reads the fitted dispersion function of the
-# DESeqDataSet; it is a closure with a new environment on every DESeq() run,
-# so only its attributes enter the key.
+# The fitted dispersion function of a DESeqDataSet is a closure with a new
+# environment on every DESeq() run, so it is keyed by its code and the fitted
+# values it uses.
 resultcache_lfcshrink_inputs <- function(args) {
   dds <- args$dds
   if (!methods::is(dds, "DESeqDataSet")) {
@@ -283,7 +283,7 @@ resultcache_lfcshrink_inputs <- function(args) {
   slots <- setdiff(methods::slotNames(dds), "dispersionFunction")
   fun <- methods::slot(dds, "dispersionFunction")
   args$dds <- c(
-    list(class = class(dds), dispersion_function = if (is.function(fun)) attributes(utils::removeSource(fun)) else fun),
+    list(class = class(dds), dispersion_function = resultcache_closure_value(fun)),
     lapply(stats::setNames(slots, slots), methods::slot, object = dds)
   )
   args

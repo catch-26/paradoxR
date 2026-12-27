@@ -1,3 +1,7 @@
+# v26.12.13 (2026-12-27)
+
+- Stored results of `DESeq2::lfcShrink()` are matched by the complete fitted dispersion trend of the data set (its code and fitted values), not only its attributes. Results stored by earlier versions are computed once more.
+
 # v26.12.12 (2026-12-27)
 
 - `DESeq2::DESeq()` is slightly faster on DESeq2 1.55.19 (Bioconductor development version), with identical results. That version no longer uses the trimmed means that paradoxR speeds up on earlier versions; the new replacement covers the standard errors behind its Cook's distances.

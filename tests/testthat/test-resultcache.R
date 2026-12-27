@@ -622,3 +622,53 @@ test_that("a fastmatch hash a stock call adds to a lookup table is added on a hi
   expect_length(stored_results(), 1L)
   expect_false(is.null(attr(second, ".match.hash")))
 })
+
+test_that("a closure is keyed by its code and the values it uses", {
+  make <- function(a, unused = 1, inner = function(x) x * a) {
+    f <- function(q, b = a) inner(q) + b
+    attr(f, "kind") <- "toy"
+    f
+  }
+  environment(make) <- asNamespace("paradoxR")
+  key <- function(f) rlang::hash(resultcache_closure(f))
+  expect_identical(key(make(2)), key(make(2)))
+  expect_identical(key(make(2)), key(make(2, unused = 5)))
+  expect_false(key(make(2)) == key(make(3)))
+  expect_false(key(make(2)) == key(make(2, inner = local(function(x) x + a, list2env(list(a = 2), parent = asNamespace("paradoxR"))))))
+  other <- make(2)
+  attr(other, "kind") <- "changed"
+  expect_false(key(make(2)) == key(other))
+  body(other) <- quote(inner(q) - b)
+  expect_false(key(make(2)) == key(other))
+})
+
+test_that("a default argument of a nested function counts as used", {
+  make <- function(a) function(q) (function(x = a) x)()
+  environment(make) <- asNamespace("paradoxR")
+  expect_false(rlang::hash(resultcache_closure(make(1))) == rlang::hash(resultcache_closure(make(2))))
+})
+
+test_that("closures whose inputs cannot be listed are an error", {
+  in_package <- function(f, ...) {
+    environment(f) <- list2env(list(...), parent = asNamespace("paradoxR"))
+    f
+  }
+  expect_error(resultcache_closure(local(function(x) x, globalenv())), "outside a package")
+  expect_error(resultcache_closure(in_package(function(x) get("a"), a = 1)), "looks up names")
+  expect_error(resultcache_closure(in_package(function(x) a$b, a = new.env(parent = globalenv()))), "outside a package")
+  expect_error(resultcache_closure(in_package(function(x) a$b, a = list(b = globalenv()))), "outside a package")
+  expect_error(resultcache_closure(in_package(function(x) a, a = methods::new("numeric"), b = 1)), NA)
+  expect_error(resultcache_closure(in_package(function(x) a, a = methods::getClass("numeric"))), "differs between sessions")
+})
+
+test_that("an environment or function that contains itself is keyed once", {
+  make <- function(a) {
+    data <- list(frame = environment(), a = a)
+    again <- function(x) if (x > 0) again(x - 1) else data$a
+    again
+  }
+  environment(make) <- asNamespace("paradoxR")
+  key <- function(f) rlang::hash(resultcache_closure(f))
+  expect_identical(key(make(1)), key(make(1)))
+  expect_false(key(make(1)) == key(make(2)))
+})
