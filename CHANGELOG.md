@@ -1,3 +1,7 @@
+# v26.12.11 (2026-12-27)
+
+- Stored results are reused on GSVA 3.0.14.
+
 # v26.12.10 (2026-12-26)
 
 - The faster `DESeq2::DESeq()` path is used on DESeq2 1.54.2.
