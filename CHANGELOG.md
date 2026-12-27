@@ -1,3 +1,7 @@
+# v26.12.12 (2026-12-27)
+
+- `DESeq2::DESeq()` is slightly faster on DESeq2 1.55.19 (Bioconductor development version), with identical results. That version no longer uses the trimmed means that paradoxR speeds up on earlier versions; the new replacement covers the standard errors behind its Cook's distances.
+
 # v26.12.11 (2026-12-27)
 
 - Stored results are reused on GSVA 3.0.14.

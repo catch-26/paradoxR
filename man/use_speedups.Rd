@@ -48,7 +48,10 @@ content in \code{GOSemSim::godata()} is summed over all terms at once; the
 results are identical;
 \item \code{DESeq2::DESeq()} computes the trimmed means behind Cook's distances
 with one sort per matrix instead of one \code{mean(trim = )} call per gene;
-a gene's value is used only where it provably equals the original;
+a gene's value is used only where it provably equals the original.
+DESeq2 1.55.19 no longer uses trimmed means; there, the standard errors
+behind Cook's distances run the same matrix operations per gene with less
+overhead;
 \item \code{sva::ComBat_seq()} moves counts to their adjusted quantiles in one
 vectorised \code{stats::pnbinom()} and \code{stats::qnbinom()} call instead of one
 call per gene and sample;

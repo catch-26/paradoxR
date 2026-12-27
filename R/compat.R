@@ -113,6 +113,10 @@ compat_ports <- list(
     fingerprint = "c5e7ba5290a6e35567b894d43d0cf937",
     versions = list(c(DESeq2 = "1.50.2"), c(DESeq2 = "1.52.0"), c(DESeq2 = "1.54.0"), c(DESeq2 = "1.54.1"), c(DESeq2 = "1.54.2"))
   ),
+  "bioc325-deseq2-masked-cooks" = list(
+    fingerprint = "3bf64f53364778c809b1614f3cfe2859",
+    versions = list(c(DESeq2 = "1.55.19"))
+  ),
   "bioc322-sva-match-quantiles" = list(
     fingerprint = "51b06e595e50acfa16c29e83b0254ac8",
     versions = list(c(sva = "3.58.0"), c(sva = "3.60.0"), c(sva = "3.59.0"), c(sva = "3.62.1"))

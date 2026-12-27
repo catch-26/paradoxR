@@ -49,6 +49,7 @@ gocache_patches <- function() {
     list(pkg = "clusterProfiler", name = "enricher_internal", make = gocache_make_enricher, port = "bioc322-enricher"),
     list(pkg = "DESeq2", name = "trimmedCellVariance", make = speedup_make_trimmed, port = "bioc322-deseq2-trimmed-cell", option = "paradoxR.deseq2"),
     list(pkg = "DESeq2", name = "trimmedVariance", make = speedup_make_trimmed, port = "bioc322-deseq2-trimmed", option = "paradoxR.deseq2"),
+    list(pkg = "DESeq2", name = "maskedCooks", make = speedup_make_masked_cooks, port = "bioc325-deseq2-masked-cooks", option = "paradoxR.deseq2"),
     list(pkg = "sva", name = "match_quantiles", make = speedup_make_match_quantiles, port = "bioc322-sva-match-quantiles", option = "paradoxR.sva"),
     list(pkg = "miloR", name = ".calc_distance", make = speedup_make_calc_distance, port = "bioc324-milor-calc-distance", fallback = FALSE, option = "paradoxR.milor"),
     list(pkg = "miloR", name = "calcNhoodDistance", make = speedup_make_calc_nhood_distance, exported = TRUE, port = "bioc324-milor-nhood-distance", option = "paradoxR.milor"),
@@ -282,7 +283,10 @@ gocache_revert <- function(patch) {
 #'   results are identical;
 #' * `DESeq2::DESeq()` computes the trimmed means behind Cook's distances
 #'   with one sort per matrix instead of one `mean(trim = )` call per gene;
-#'   a gene's value is used only where it provably equals the original;
+#'   a gene's value is used only where it provably equals the original.
+#'   DESeq2 1.55.19 no longer uses trimmed means; there, the standard errors
+#'   behind Cook's distances run the same matrix operations per gene with less
+#'   overhead;
 #' * `sva::ComBat_seq()` moves counts to their adjusted quantiles in one
 #'   vectorised `stats::pnbinom()` and `stats::qnbinom()` call instead of one
 #'   call per gene and sample;

@@ -197,3 +197,66 @@ test_that("options(paradoxR.deseq2 = FALSE) keeps the original functions", {
   use_speedups()
   expect_true(gocache_patched("DESeq2", "trimmedCellVariance"))
 })
+
+masked_se_reference <- function(X, W, se, ok) {
+  for (i in which(ok)) {
+    V <- tryCatch(solve(crossprod(X, W[i, ] * X)), error = function(e) NULL)
+    if (!is.null(V)) se[i, ] <- sqrt(pmax(rowSums((X %*% V) * X), 0))
+  }
+  se
+}
+
+test_that("the masked standard errors equal one solve() per gene", {
+  designs <- list(
+    stats::model.matrix(~ g, data.frame(g = factor(rep(1:2, each = 6)))),
+    stats::model.matrix(~ b + g, data.frame(b = factor(rep(1:4, 3)), g = factor(rep(1:3, each = 4)))),
+    stats::model.matrix(~ x, data.frame(x = seq_len(12) / 3)),
+    matrix(1, 12, 1)
+  )
+  set.seed(5)
+  for (X in designs) {
+    W <- matrix(stats::rexp(300 * 12) * 10^stats::runif(300 * 12, -6, 6), 300, 12)
+    W[sample.int(length(W), 400)] <- 0
+    W[c(1, 50, 51, 300), ] <- 0
+    W[7, 3] <- NaN
+    rownames(W) <- paste0("g", seq_len(300))
+    se <- matrix(NA_real_, 300, 12)
+    ok <- seq_len(300) %% 11 != 0
+    expected <- masked_se_reference(X, W, se, ok)
+    expect_identical(speedup_masked_se(X, W, se, ok), expected)
+    expect_true(all(is.na(expected[c(1, 50, 51, 300), ])))
+    expect_false(anyNA(expected[ok & rowSums(W == 0) == 0 & seq_len(300) != 7, ]))
+    expect_identical(speedup_masked_se(X, W, se, !logical(300) & FALSE), se)
+  }
+})
+
+test_that("DESeq() returns identical objects with the masked Cook's distance replacement", {
+  skip_if_no_upstream_function("DESeq2", "maskedCooks")
+  original <- upstream_function("DESeq2", "maskedCooks")
+  testthat::skip_if_not(compat_port_applies("bioc325-deseq2-masked-cooks", original), "port not verified for this DESeq2 version")
+  fast <- speedup_make_masked_cooks(original)
+  expect_true(any(grepl("speedup_masked_se", deparse(body(fast)))))
+  expect_false(any(grepl("for (i in which(ok))", deparse(body(fast)), fixed = TRUE)))
+  counts <- synthetic_counts(2500, 24)
+  weights <- matrix(stats::runif(length(counts), 0.2, 1), nrow(counts))
+  designs <- list(
+    list(data = data.frame(batch = factor(rep(letters[1:4], each = 6)), group = factor(rep(rep(c("c", "t"), each = 3), 4))), formula = ~ batch + group),
+    list(data = data.frame(group = factor(rep(c("c", "t"), each = 12))), formula = ~ group),
+    list(data = data.frame(group = factor(rep(c("c", "t"), each = 12))), formula = ~ group, weights = weights),
+    list(data = data.frame(x = seq_len(24) / 3), formula = ~ x)
+  )
+  ns <- asNamespace("DESeq2")
+  before <- get("maskedCooks", envir = ns)
+  withr::defer(gocache_replace(ns, "maskedCooks", before))
+  run <- function(fun) {
+    gocache_replace(ns, "maskedCooks", fun)
+    lapply(designs, function(d) {
+      rownames(d$data) <- colnames(counts)
+      dds <- suppressMessages(DESeq2::DESeqDataSetFromMatrix(counts, d$data, d$formula))
+      if (!is.null(d$weights)) SummarizedExperiment::assays(dds, withDimnames = FALSE)[["weights"]] <- d$weights
+      fit <- suppressWarnings(suppressMessages(DESeq2::DESeq(dds, quiet = TRUE)))
+      list(assays = as.list(SummarizedExperiment::assays(fit)), results = as.data.frame(DESeq2::results(fit)), mcols = as.data.frame(S4Vectors::mcols(fit)))
+    })
+  }
+  expect_identical(run(fast), run(original))
+})

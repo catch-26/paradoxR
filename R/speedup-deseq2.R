@@ -148,3 +148,58 @@ speedup_make_trimmed <- function(original) {
   environment(fast) <- env
   fast
 }
+
+# From 1.55.19, DESeq2 gets the standard errors behind masked Cook's distances
+# with one solve(crossprod(X, W[i, ] * X)) per gene. The replacement runs the
+# same matrix operations per gene, in the same order and on the same values,
+# without S4 dispatch, dimnames and one tryCatch() per gene; sqrt() and pmax()
+# run once on the whole matrix. A gene whose matrix cannot be solved stays NA.
+
+speedup_masked_se <- function(X, W, se, ok) {
+  rows <- which(ok)
+  n <- length(rows)
+  if (n == 0L) {
+    return(se)
+  }
+  X <- unname(X)
+  m <- nrow(X)
+  p <- ncol(X)
+  identity <- diag(1, p)
+  weights <- t(unname(W)[rows, , drop = FALSE])
+  squares <- matrix(NA_real_, m, n)
+  j <- 0L
+  repeat {
+    finished <- tryCatch({
+      while (j < n) {
+        j <- j + 1L
+        V <- solve.default(crossprod(X, weights[, j] * X), identity)
+        squares[, j] <- .rowSums((X %*% V) * X, m, p)
+      }
+      TRUE
+    }, error = function(e) FALSE)
+    if (finished) {
+      break
+    }
+  }
+  se[rows, ] <- t(sqrt(pmax(squares, 0)))
+  se
+}
+
+speedup_is_masked_loop <- function(expr) {
+  is.call(expr) && identical(expr[[1L]], quote(`for`)) && identical(expr[[3L]], quote(which(ok)))
+}
+
+speedup_make_masked_cooks <- function(original) {
+  new_body <- body(original)
+  loop <- which(vapply(as.list(new_body), speedup_is_masked_loop, logical(1)))
+  if (length(loop) != 1L) {
+    return(original)
+  }
+  new_body[[loop]] <- quote(se <- speedup_masked_se(X, W, se, ok))
+  fast <- original
+  env <- new.env(parent = environment(original))
+  env$speedup_masked_se <- speedup_masked_se
+  body(fast) <- new_body
+  environment(fast) <- env
+  fast
+}
