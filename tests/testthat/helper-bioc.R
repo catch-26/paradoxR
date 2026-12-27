@@ -17,3 +17,42 @@ skip_if_no_upstream_function <- function(pkg, name) {
   skip_if_no_bioc(pkg)
   testthat::skip_if(is.null(upstream_function(pkg, name)), paste0("this ", pkg, " has no ", name, "()"))
 }
+
+local_all_speedups <- function(env = parent.frame()) {
+  withr::defer(use_speedups(), envir = env)
+  use_speedups()
+}
+
+# The entries of the patch registry that are ports.
+port_patches <- function() {
+  Filter(function(patch) !is.null(patch$port), gocache_patches())
+}
+
+# The ports that apply to the installed packages, one entry per function.
+active_ports <- function() {
+  pkgs <- unique(vapply(port_patches(), `[[`, character(1), "pkg"))
+  for (pkg in pkgs) {
+    if (rlang::is_installed(pkg)) {
+      loadNamespace(pkg)
+    }
+  }
+  Filter(
+    function(patch) isNamespaceLoaded(patch$pkg) && compat_port_applies(patch$port, upstream_function(patch$pkg, patch$name)),
+    port_patches()
+  )
+}
+
+ports_of <- function(ports, pkg) {
+  Filter(function(patch) patch$pkg == pkg, ports)
+}
+
+expect_ports <- function(ports, on) {
+  for (patch in ports) {
+    label <- paste0(patch$pkg, "::", patch$name)
+    current <- get(patch$name, envir = asNamespace(patch$pkg))
+    testthat::expect_identical(gocache_is_replacement(current), on, label = label)
+    if (!on) {
+      testthat::expect_identical(compat_fingerprint(current), compat_ports[[patch$port]]$fingerprint, label = label)
+    }
+  }
+}

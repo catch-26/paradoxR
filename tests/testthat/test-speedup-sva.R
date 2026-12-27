@@ -113,18 +113,3 @@ test_that("ComBat_seq() returns identical counts with the replacement", {
   original <- upstream_function("sva", "match_quantiles")
   expect_identical(run(speedup_make_match_quantiles(original)), run(original))
 })
-
-test_that("options(paradoxR.sva = FALSE) keeps the original function", {
-  skip_unless_sva_port()
-  withr::defer({
-    reset_speedups()
-    use_speedups()
-  })
-  withr::local_options(paradoxR.sva = FALSE)
-  reset_speedups()
-  use_speedups()
-  expect_false(gocache_patched("sva", "match_quantiles"))
-  withr::local_options(paradoxR.sva = TRUE)
-  use_speedups()
-  expect_true(gocache_patched("sva", "match_quantiles"))
-})

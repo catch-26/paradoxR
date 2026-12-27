@@ -182,22 +182,6 @@ test_that("DESeq() returns identical objects with the replacement", {
   expect_identical(run(TRUE), run(FALSE))
 })
 
-test_that("options(paradoxR.deseq2 = FALSE) keeps the original functions", {
-  skip_unless_deseq2_port()
-  withr::defer({
-    reset_speedups()
-    use_speedups()
-  })
-  withr::local_options(paradoxR.deseq2 = FALSE)
-  reset_speedups()
-  use_speedups()
-  expect_false(gocache_patched("DESeq2", "trimmedCellVariance"))
-  expect_false(gocache_patched("DESeq2", "trimmedVariance"))
-  withr::local_options(paradoxR.deseq2 = TRUE)
-  use_speedups()
-  expect_true(gocache_patched("DESeq2", "trimmedCellVariance"))
-})
-
 masked_se_reference <- function(X, W, se, ok) {
   for (i in which(ok)) {
     V <- tryCatch(solve(crossprod(X, W[i, ] * X)), error = function(e) NULL)
